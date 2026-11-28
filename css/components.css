@@ -1,0 +1,1080 @@
+/* ==========================================================================
+   3D Components: Glass Cards, Hanging Lanyard ID, Crystal Buttons, Quiz & Charts
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. 3D Glassmorphic Cards with Specular Pointer Glare
+   -------------------------------------------------------------------------- */
+.glass-card {
+  position: relative;
+  background: var(--surface-glass);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid var(--border-glass);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  box-shadow: var(--shadow-3d-md);
+  transform-style: preserve-3d;
+  transition:
+    transform 0.28s var(--ease-spring),
+    border-color 0.25s ease,
+    box-shadow 0.28s ease,
+    background-color 0.25s ease;
+  overflow: hidden;
+}
+
+.glass-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    420px circle at var(--glare-x, 50%) var(--glare-y, 0%),
+    rgba(255, 255, 255, 0.14),
+    transparent 55%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.glass-card.tilt-3d:hover {
+  border-color: var(--border-glass-bright);
+  transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-4px);
+}
+
+.glass-card.tilt-3d:hover::before {
+  opacity: 1;
+}
+
+.glass-card--interactive {
+  cursor: pointer;
+}
+
+/* Neon Left-Border Course Cards (Inspired by Image 6 "My Courses") */
+.course-card-3d {
+  position: relative;
+  border-left: 4px solid var(--card-accent, var(--color-electric-blue));
+}
+
+.course-card-3d::after {
+  content: '';
+  position: absolute;
+  top: 12%;
+  bottom: 12%;
+  left: 0;
+  width: 6px;
+  background: var(--card-accent, var(--color-electric-blue));
+  filter: blur(10px);
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+/* --------------------------------------------------------------------------
+   2. Tactile 3D Crystal & Bevelled Push Buttons (Inspired by Images 3, 5, 7)
+   -------------------------------------------------------------------------- */
+.btn-3d {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 46px;
+  padding: 0.72rem 1.45rem;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: 0.01em;
+  color: #ffffff;
+  background: var(--grad-crystal-blue);
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  box-shadow:
+    0 5px 0 #1d4ed8,
+    0 12px 24px -4px rgba(37, 99, 235, 0.52),
+    inset 0 2px 2px rgba(255, 255, 255, 0.48);
+  transform: translateY(0);
+  transition: transform 0.14s var(--ease-spring), box-shadow 0.14s ease, filter 0.2s ease;
+  user-select: none;
+}
+
+.btn-3d:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-2px);
+  box-shadow:
+    0 7px 0 #1d4ed8,
+    0 16px 30px -4px rgba(59, 130, 246, 0.62),
+    inset 0 2px 3px rgba(255, 255, 255, 0.58);
+}
+
+.btn-3d:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow:
+    0 1px 0 #1d4ed8,
+    0 6px 14px -2px rgba(37, 99, 235, 0.45),
+    inset 0 2px 2px rgba(255, 255, 255, 0.35);
+}
+
+.btn-3d--mint {
+  background: var(--grad-crystal-mint);
+  box-shadow:
+    0 5px 0 #047857,
+    0 12px 24px -4px rgba(16, 185, 129, 0.48),
+    inset 0 2px 2px rgba(255, 255, 255, 0.48);
+}
+.btn-3d--mint:hover:not(:disabled) {
+  box-shadow: 0 7px 0 #047857, 0 16px 28px -4px rgba(16, 185, 129, 0.6), inset 0 2px 3px rgba(255, 255, 255, 0.55);
+}
+.btn-3d--mint:active:not(:disabled) {
+  box-shadow: 0 1px 0 #047857, 0 5px 12px rgba(16, 185, 129, 0.4);
+}
+
+.btn-3d--violet {
+  background: var(--grad-crystal-violet);
+  box-shadow:
+    0 5px 0 #5b21b6,
+    0 12px 24px -4px rgba(124, 58, 237, 0.5),
+    inset 0 2px 2px rgba(255, 255, 255, 0.48);
+}
+.btn-3d--violet:hover:not(:disabled) {
+  box-shadow: 0 7px 0 #5b21b6, 0 16px 28px -4px rgba(124, 58, 237, 0.62), inset 0 2px 3px rgba(255, 255, 255, 0.55);
+}
+.btn-3d--violet:active:not(:disabled) {
+  box-shadow: 0 1px 0 #5b21b6, 0 5px 12px rgba(124, 58, 237, 0.4);
+}
+
+.btn-3d--coral {
+  background: var(--grad-crystal-coral);
+  box-shadow:
+    0 5px 0 #be123c,
+    0 12px 24px -4px rgba(244, 63, 94, 0.5),
+    inset 0 2px 2px rgba(255, 255, 255, 0.45);
+}
+.btn-3d--coral:hover:not(:disabled) {
+  box-shadow: 0 7px 0 #be123c, 0 16px 28px -4px rgba(244, 63, 94, 0.6), inset 0 2px 3px rgba(255, 255, 255, 0.55);
+}
+.btn-3d--coral:active:not(:disabled) {
+  box-shadow: 0 1px 0 #be123c, 0 5px 12px rgba(244, 63, 94, 0.4);
+}
+
+.btn-glass {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0.65rem 1.2rem;
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--text-primary);
+  background: var(--surface-glass);
+  border: 1px solid var(--border-glass-bright);
+  box-shadow: var(--shadow-3d-sm);
+  transition: all 0.2s var(--ease-spring);
+}
+
+.btn-glass:hover:not(:disabled) {
+  background: var(--surface-glass-hover);
+  transform: translateY(-2px);
+  border-color: var(--color-cyan);
+}
+
+.btn-glass:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn-sm {
+  min-height: 36px;
+  padding: 0.42rem 0.95rem;
+  font-size: 0.82rem;
+}
+
+.btn-lg {
+  min-height: 54px;
+  padding: 0.9rem 1.9rem;
+  font-size: 1.05rem;
+}
+
+/* --------------------------------------------------------------------------
+   3. HANGING 3D STUDENT ID CARD (Section 4 & Image 2 Inspiration)
+   -------------------------------------------------------------------------- */
+.id-stage-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 0 var(--space-4) var(--space-5);
+  min-height: 420px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.24), transparent 65%),
+    var(--surface-glass);
+  overflow: visible;
+}
+
+.lanyard-rig {
+  position: relative;
+  width: 268px;
+  perspective: 1200px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: -10px;
+  z-index: 5;
+}
+
+.lanyard-pendulum {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform-origin: 50% 0%;
+  transform-style: preserve-3d;
+  cursor: grab;
+  transition: transform 0.35s var(--ease-spring);
+}
+
+.lanyard-pendulum:active {
+  cursor: grabbing;
+}
+
+/* Vertical Woven Lanyard Strap */
+.lanyard-strap-wrap {
+  position: relative;
+  width: 58px;
+  height: 76px;
+  display: flex;
+  justify-content: center;
+}
+
+.lanyard-strap {
+  width: 34px;
+  height: 100%;
+  border-radius: 0 0 8px 8px;
+  background-color: var(--strap-color, #3b5bdb);
+  background-image:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.14) 0 2px, transparent 2px 5px),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.18) 0 2px, transparent 2px 5px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.25), rgba(255, 255, 255, 0.18) 50%, rgba(0, 0, 0, 0.25));
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+  position: relative;
+}
+
+/* Silver Rivet Stud on Strap */
+.lanyard-strap::after {
+  content: '';
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #ffffff, #94a3b8 65%, #334155);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+}
+
+/* Metallic Ring + Clip Connector */
+.lanyard-connector {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: -3px;
+  z-index: 3;
+}
+
+.lanyard-d-ring {
+  width: 38px;
+  height: 13px;
+  border: 3px solid #cbd5e1;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4), inset 0 1px 1px #ffffff;
+}
+
+.lanyard-metal-clip {
+  width: 14px;
+  height: 22px;
+  margin-top: -2px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #64748b 0%, #f8fafc 45%, #94a3b8 75%, #475569 100%);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.4);
+}
+
+.lanyard-acrylic-tab {
+  width: 48px;
+  height: 13px;
+  margin-top: -4px;
+  border-radius: 8px 8px 0 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(191, 219, 254, 0.25));
+  border: 1.5px solid rgba(255, 255, 255, 0.65);
+  border-bottom: none;
+}
+
+/* Clear Acrylic Outer Holder + 3D Flip Body */
+.id-card-scene {
+  width: 248px;
+  height: 334px;
+  margin-top: -1px;
+  perspective: 1100px;
+}
+
+.id-card-flipper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.72s var(--ease-spring);
+}
+
+.id-card-flipper.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.id-card-face {
+  position: absolute;
+  inset: 0;
+  padding: 8px;
+  border-radius: 22px;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.46) 0%,
+    rgba(147, 197, 253, 0.18) 50%,
+    rgba(255, 255, 255, 0.34) 100%
+  );
+  border: 1.5px solid rgba(255, 255, 255, 0.65);
+  box-shadow:
+    0 26px 48px -12px rgba(2, 6, 23, 0.72),
+    0 0 24px rgba(59, 130, 246, 0.28),
+    inset 0 1px 3px rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+}
+
+.id-card-face--back {
+  transform: rotateY(180deg);
+}
+
+.id-card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 15px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: #f8fbff;
+  color: #0f172a;
+}
+
+/* Punched Lanyard Slot inside Acrylic Top */
+.id-slot-punch {
+  width: 42px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  margin: 8px auto 4px;
+}
+
+/* Top White Showcase Zone with Decorative Stripes */
+.id-top-zone {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 14px 10px;
+  background:
+    radial-gradient(circle at 80% 15%, rgba(56, 189, 248, 0.22), transparent 50%),
+    radial-gradient(circle at 20% 80%, rgba(167, 139, 250, 0.2), transparent 50%),
+    #ffffff;
+  overflow: hidden;
+}
+
+.id-deco-stripes {
+  position: absolute;
+  right: -22px;
+  top: -12px;
+  width: 95px;
+  height: 95px;
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(59, 130, 246, 0.18) 0 6px,
+    rgba(34, 211, 238, 0.18) 6px 12px,
+    transparent 12px 18px
+  );
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.id-school-tag {
+  font-size: 0.63rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #2563eb;
+  margin-bottom: 8px;
+  z-index: 1;
+}
+
+.id-avatar-orb {
+  position: relative;
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  padding: 4px;
+  background: linear-gradient(135deg, #38bdf8, #6366f1, #ec4899);
+  box-shadow: 0 12px 24px -6px rgba(59, 130, 246, 0.45);
+  z-index: 1;
+}
+
+.id-avatar-orb-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: #0f172a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.id-avatar-orb-inner svg {
+  width: 78%;
+  height: 78%;
+}
+
+/* Electric Blue Middle Band (SkyMavis Reference Inspired) */
+.id-blue-band {
+  position: relative;
+  padding: 11px 14px;
+  background: linear-gradient(135deg, #2563eb 0%, #3b82f6 55%, #4f46e5 100%);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.id-code-block {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  line-height: 1.3;
+  opacity: 0.92;
+}
+
+.id-code-block strong {
+  display: block;
+  font-size: 0.74rem;
+  letter-spacing: 0.04em;
+}
+
+.id-student-meta {
+  text-align: right;
+}
+
+.id-student-name {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.94rem;
+  line-height: 1.15;
+  max-width: 132px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.id-student-class {
+  font-size: 0.72rem;
+  color: #dbeafe;
+  font-weight: 600;
+}
+
+/* Deep Navy Footer Band */
+.id-navy-footer {
+  padding: 9px 14px;
+  background: #0f172a;
+  color: #f8fafc;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.id-holo-seal {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: conic-gradient(from 45deg, #38bdf8, #a78bfa, #f472b6, #34d399, #fde047, #38bdf8);
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.65);
+}
+
+/* Holographic Sheen Overlay across ID Card */
+.id-holo-glare {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.35) 45%,
+    rgba(56, 189, 248, 0.2) 50%,
+    transparent 72%
+  );
+  transform: translateX(var(--id-sheen, -60%));
+  transition: transform 0.4s ease;
+  pointer-events: none;
+}
+
+.lanyard-pendulum:hover .id-holo-glare {
+  transform: translateX(60%);
+}
+
+/* Back of ID Card */
+.id-back-content {
+  padding: 14px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+  color: #f8fafc;
+}
+
+.id-barcode {
+  height: 34px;
+  border-radius: 6px;
+  background-color: #ffffff;
+  padding: 4px 8px;
+  background-image: repeating-linear-gradient(
+    90deg,
+    #0f172a 0 2px,
+    #ffffff 2px 5px,
+    #0f172a 5px 9px,
+    #ffffff 9px 11px,
+    #0f172a 11px 12px,
+    #ffffff 12px 16px
+  );
+  background-origin: content-box;
+  background-clip: content-box;
+}
+
+/* --------------------------------------------------------------------------
+   4. Forms, Inputs, Segmented Controls & Avatar Picker
+   -------------------------------------------------------------------------- */
+.form-group {
+  margin-bottom: var(--space-4);
+}
+
+.form-label {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-bottom: 0.42rem;
+}
+
+.form-hint {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  margin-top: 0.3rem;
+}
+
+.form-error {
+  font-size: 0.8rem;
+  color: var(--color-coral);
+  font-weight: 600;
+  margin-top: 0.35rem;
+  min-height: 1.1em;
+}
+
+.input-3d,
+.select-3d {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.72rem 1rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-input);
+  border: 1.5px solid var(--border-glass);
+  color: var(--text-primary);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.2);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.select-3d option {
+  background: #0f172a;
+  color: #f8fafc;
+}
+
+.input-3d:focus,
+.select-3d:focus {
+  outline: none;
+  border-color: var(--color-cyan);
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.22), inset 0 2px 4px rgba(0, 0, 0, 0.15);
+}
+
+.segmented-tabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  gap: 6px;
+  padding: 5px;
+  border-radius: var(--radius-md);
+  background: var(--surface-input);
+  border: 1px solid var(--border-glass);
+}
+
+.segmented-tab {
+  padding: 0.55rem 0.65rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-align: center;
+  transition: all 0.2s var(--ease-spring);
+}
+
+.segmented-tab.is-active {
+  background: var(--grad-primary);
+  color: #ffffff;
+  box-shadow: var(--shadow-3d-sm);
+}
+
+.avatar-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: var(--space-2);
+}
+
+.avatar-choice {
+  aspect-ratio: 1;
+  border-radius: 16px;
+  padding: 6px;
+  background: var(--surface-input);
+  border: 2px solid var(--border-glass);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.22s var(--ease-bounce), border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.avatar-choice:hover {
+  transform: translateY(-3px) scale(1.06);
+}
+
+.avatar-choice.is-selected {
+  border-color: var(--color-cyan);
+  background: rgba(34, 211, 238, 0.16);
+  box-shadow: 0 0 18px rgba(34, 211, 238, 0.4);
+  transform: scale(1.08);
+}
+
+/* --------------------------------------------------------------------------
+   5. Badges, Pills, Progress Bars & Circular SVG Rings
+   -------------------------------------------------------------------------- */
+.pill-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0.3rem 0.78rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+  background: var(--surface-glass-soft);
+  border: 1px solid var(--border-glass);
+  color: var(--text-secondary);
+}
+
+.pill-badge--glow {
+  background: rgba(59, 130, 246, 0.18);
+  border-color: rgba(96, 165, 250, 0.5);
+  color: var(--color-cyan);
+}
+
+.pill-badge--streak {
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.2), rgba(244, 63, 94, 0.2));
+  border-color: rgba(251, 191, 36, 0.55);
+  color: var(--color-yellow-bright);
+}
+
+[data-theme="pearl-aurora"] .pill-badge--streak {
+  color: #b45309;
+}
+[data-theme="pearl-aurora"] .pill-badge--glow {
+  color: #1d4ed8;
+}
+
+.progress-track {
+  width: 100%;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(148, 163, 184, 0.18);
+  overflow: hidden;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--bar-color, var(--grad-primary));
+  box-shadow: 0 0 14px var(--bar-glow, rgba(59, 130, 246, 0.6));
+  transition: width 0.75s var(--ease-spring);
+}
+
+/* Circular Progress Ring (Images 1, 8, 10) */
+.ring-progress-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ring-progress-svg {
+  transform: rotate(-90deg);
+  filter: drop-shadow(0 0 12px rgba(34, 211, 238, 0.38));
+}
+
+.ring-progress-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+/* --------------------------------------------------------------------------
+   6. 3D Visual Showcase Frames (Featuring All 10 Reference Visuals)
+   -------------------------------------------------------------------------- */
+.visual-3d-frame {
+  position: relative;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1.5px solid var(--border-glass-bright);
+  box-shadow: var(--shadow-3d-lg);
+  transform-style: preserve-3d;
+}
+
+.visual-3d-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s var(--ease-spring);
+}
+
+.visual-3d-frame:hover img {
+  transform: scale(1.05);
+}
+
+.visual-frame-caption {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: var(--space-4);
+  background: linear-gradient(180deg, transparent 0%, rgba(7, 10, 28, 0.88) 75%);
+  color: #ffffff;
+}
+
+/* --------------------------------------------------------------------------
+   7. Chapter Journey 3D Planet / Island Nodes (Images 3, 4, 9)
+   -------------------------------------------------------------------------- */
+.journey-path-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: var(--space-5);
+}
+
+.planet-node-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.planet-orb {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.3rem;
+  color: #ffffff;
+  background: radial-gradient(circle at 30% 28%, #ffffff 0%, var(--node-color, #6366f1) 35%, #1e1b4b 100%);
+  box-shadow:
+    0 10px 24px -4px var(--node-glow, rgba(99, 102, 241, 0.55)),
+    inset -6px -6px 14px rgba(0, 0, 0, 0.45);
+}
+
+/* --------------------------------------------------------------------------
+   8. 3D Quiz Interface & Option Cards (Section 6 & 7)
+   -------------------------------------------------------------------------- */
+.quiz-hud-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.quiz-timer-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0.48rem 1rem;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 0.96rem;
+  background: var(--surface-glass-strong);
+  border: 1.5px solid var(--border-glass-bright);
+  box-shadow: var(--shadow-3d-sm);
+}
+
+.quiz-timer-pill.is-low {
+  border-color: var(--color-coral);
+  color: var(--color-coral);
+}
+
+.quiz-3d-viewport {
+  position: relative;
+  perspective: 1500px;
+  transform-style: preserve-3d;
+  min-height: 410px;
+  margin-bottom: var(--space-5);
+}
+
+.quiz-question-card {
+  position: relative;
+  padding: var(--space-6);
+  border-radius: var(--radius-xl);
+  background: var(--surface-glass-strong);
+  border: 1.5px solid var(--border-glass-bright);
+  box-shadow: var(--shadow-3d-lg);
+  transform-style: preserve-3d;
+  transform-origin: center center;
+}
+
+.quiz-question-text {
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, 2.3vw, 1.5rem);
+  font-weight: 700;
+  line-height: 1.4;
+  margin: var(--space-4) 0 var(--space-6);
+}
+
+.quiz-options-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+}
+
+.quiz-option-btn {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: 0.95rem 1.15rem;
+  border-radius: var(--radius-md);
+  text-align: left;
+  background: var(--surface-input);
+  border: 2px solid var(--border-glass);
+  box-shadow: 0 4px 0 rgba(15, 23, 42, 0.35);
+  transition:
+    transform 0.18s var(--ease-spring),
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.quiz-option-btn:hover:not(:disabled) {
+  transform: translateY(-2px) translateZ(8px);
+  border-color: var(--color-electric-blue-bright);
+  background: var(--surface-glass-hover);
+}
+
+.quiz-option-letter {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-weight: 800;
+  background: rgba(99, 102, 241, 0.18);
+  border: 1px solid var(--border-glass-bright);
+  color: var(--text-primary);
+}
+
+.quiz-option-btn.is-correct {
+  background: var(--status-correct-bg);
+  border-color: var(--status-correct-border);
+  box-shadow: 0 0 26px rgba(16, 185, 129, 0.32), 0 4px 0 rgba(5, 150, 105, 0.45);
+}
+
+.quiz-option-btn.is-correct .quiz-option-letter {
+  background: var(--status-correct);
+  border-color: #6ee7b7;
+  color: #ffffff;
+}
+
+.quiz-option-btn.is-wrong {
+  background: var(--status-wrong-bg);
+  border-color: var(--status-wrong-border);
+  box-shadow: 0 0 22px rgba(251, 113, 133, 0.25), 0 4px 0 rgba(225, 29, 72, 0.35);
+}
+
+.quiz-option-btn.is-wrong .quiz-option-letter {
+  background: var(--status-wrong);
+  border-color: #fda4af;
+  color: #ffffff;
+}
+
+.quiz-explanation-box {
+  margin-top: var(--space-5);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: rgba(56, 189, 248, 0.1);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  font-size: 0.92rem;
+}
+
+.question-palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.palette-dot {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  background: var(--surface-input);
+  border: 1.5px solid var(--border-glass);
+  transition: all 0.2s var(--ease-spring);
+}
+
+.palette-dot.is-current {
+  border-color: var(--color-cyan);
+  box-shadow: 0 0 14px rgba(34, 211, 238, 0.5);
+  transform: scale(1.1);
+}
+.palette-dot.is-answered-correct {
+  background: var(--status-correct-bg);
+  border-color: var(--status-correct-border);
+}
+.palette-dot.is-answered-wrong {
+  background: var(--status-wrong-bg);
+  border-color: var(--status-wrong-border);
+}
+.palette-dot.is-review {
+  border-color: var(--color-yellow);
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.45);
+}
+
+/* --------------------------------------------------------------------------
+   9. Glossy 3D Achievement Badges (Image 7 Inspiration)
+   -------------------------------------------------------------------------- */
+.badge-card-3d {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.badge-medallion {
+  width: 78px;
+  height: 78px;
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--badge-grad, var(--grad-crystal-gold));
+  border: 2px solid rgba(255, 255, 255, 0.65);
+  box-shadow:
+    0 12px 26px -6px rgba(245, 158, 11, 0.5),
+    0 4px 0 rgba(180, 83, 9, 0.6),
+    inset 0 2px 4px rgba(255, 255, 255, 0.75);
+  color: #ffffff;
+}
+
+.badge-card-3d.is-locked {
+  opacity: 0.58;
+}
+
+.badge-card-3d.is-locked .badge-medallion {
+  background: linear-gradient(180deg, #475569, #1e293b);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35), 0 3px 0 #0f172a;
+  filter: grayscale(0.8);
+}
+
+/* --------------------------------------------------------------------------
+   10. Modals, Search Palette & Toast Notifications
+   -------------------------------------------------------------------------- */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(4, 7, 22, 0.72);
+  backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+}
+
+.modal-backdrop[hidden] {
+  display: none;
+}
+
+.modal-panel {
+  width: 100%;
+  max-width: 560px;
+  max-height: 86vh;
+  overflow-y: auto;
+  background: var(--surface-glass-strong);
+  border: 1.5px solid var(--border-glass-bright);
+  border-radius: var(--radius-xl);
+  padding: var(--space-6);
+  box-shadow: var(--shadow-3d-lg);
+}
+
+.toast-stack {
+  position: fixed;
+  top: calc(var(--topbar-height) + 12px);
+  right: var(--space-4);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: 360px;
+  pointer-events: none;
+}
+
+.toast-item {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0.85rem 1.1rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-glass-strong);
+  border: 1.5px solid var(--border-glass-bright);
+  box-shadow: var(--shadow-3d-md);
+  font-size: 0.88rem;
+  font-weight: 600;
+}

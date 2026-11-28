@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="nebula" data-motion="full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="LuminaDAV 3D — Interactive 3D Student Quiz & Learning Platform for Classes 2 to 12 based on the DAV School Syllabus framework." />
+  <title>LuminaDAV 3D • Student Quiz & Learning Studio</title>
+
+  <link rel="icon" type="image/svg+xml" href="./assets/icons/logo.svg" />
+
+  <!-- Optional Google Fonts with instant offline system-ui fallback -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Modular Design System Stylesheets -->
+  <link rel="stylesheet" href="./css/reset.css" />
+  <link rel="stylesheet" href="./css/variables.css" />
+  <link rel="stylesheet" href="./css/layout.css" />
+  <link rel="stylesheet" href="./css/components.css" />
+  <link rel="stylesheet" href="./css/animations.css" />
+  <link rel="stylesheet" href="./css/responsive.css" />
+</head>
+<body>
+  <!-- Layered 3D Ambient Background -->
+  <div class="ambient-universe" aria-hidden="true">
+    <div class="ambient-scenic-photo"></div>
+    <div class="ambient-hud-grid"></div>
+  </div>
+  <canvas id="particle-canvas" aria-hidden="true"></canvas>
+  <div class="ambient-orbs" aria-hidden="true">
+    <div class="orb-3d orb-3d--one float-slow"></div>
+    <div class="orb-3d orb-3d--two float-delayed"></div>
+    <div class="orb-3d orb-3d--three float-slow"></div>
+  </div>
+
+  <!-- Screen-Reader Status Announcer -->
+  <div id="sr-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Toast Stack -->
+  <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+
+  <!-- Application Shell -->
+  <div id="app-shell" class="app-shell">
+    <!-- Persistent Desktop Glassmorphic Sidebar -->
+    <aside class="app-sidebar" aria-label="Primary Navigation">
+      <div>
+        <div class="brand-lockup" data-nav="dashboard">
+          <img src="./assets/icons/logo.svg" alt="LuminaDAV Logo" class="brand-logo" />
+          <div>
+            <div class="brand-title">Lumina<span>DAV</span></div>
+            <span class="brand-subtitle">3D Learning Studio</span>
+          </div>
+        </div>
+
+        <nav class="sidebar-nav-list">
+          <button type="button" class="sidebar-nav-btn is-active" data-nav="dashboard" data-nav-item="dashboard">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+            <span>Dashboard</span>
+          </button>
+
+          <button type="button" class="sidebar-nav-btn" data-nav="classes" data-nav-item="classes">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+            <span>Class Selection (2–12)</span>
+          </button>
+
+          <button type="button" class="sidebar-nav-btn" data-nav="subjects" data-nav-item="subjects">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            <span>Subjects & Quizzes</span>
+          </button>
+
+          <button type="button" class="sidebar-nav-btn" data-nav="history" data-nav-item="history">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+            <span>History & Progress</span>
+          </button>
+
+          <button type="button" class="sidebar-nav-btn" data-nav="achievements" data-nav-item="achievements">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
+            <span>Achievements</span>
+          </button>
+
+          <button type="button" class="sidebar-nav-btn" data-nav="profile" data-nav-item="profile">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="3"/><circle cx="12" cy="10" r="3"/><path d="M7 18c1.2-2 3-3 5-3s3.8 1 5 3"/></svg>
+            <span>3D ID Card & Profile</span>
+          </button>
+
+          <button type="button" class="sidebar-nav-btn" data-nav="settings" data-nav-item="settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span>Settings & Themes</span>
+          </button>
+        </nav>
+      </div>
+
+      <div id="sidebar-profile-summary"></div>
+    </aside>
+
+    <!-- Top Header Bar -->
+    <header class="app-topbar">
+      <div class="brand-lockup" id="brand-home-trigger">
+        <img src="./assets/icons/logo.svg" alt="LuminaDAV Logo" class="brand-logo" />
+        <div>
+          <div class="brand-title">Lumina<span>DAV</span></div>
+          <span class="brand-subtitle">Classes 2–12 Quiz Studio</span>
+        </div>
+      </div>
+
+      <div class="topbar-center" id="topbar-center">
+        <button type="button" class="topbar-search-trigger" id="open-search-btn" aria-label="Quick search subjects and chapters">
+          <span>🔍 Search subjects, chapters, classes...</span>
+          <kbd class="kbd-shortcut">Ctrl K</kbd>
+        </button>
+      </div>
+
+      <div class="topbar-actions" id="topbar-actions"></div>
+    </header>
+
+    <!-- Main 3D Stage -->
+    <main id="app-stage" class="app-main" tabindex="-1">
+      <noscript>
+        <div class="glass-card">
+          <h1>JavaScript Required</h1>
+          <p>Please enable JavaScript to run the LuminaDAV 3D Student Quiz Platform.</p>
+        </div>
+      </noscript>
+    </main>
+
+    <!-- Responsive Mobile Floating Glass Bottom Navigation -->
+    <nav class="mobile-bottom-nav" aria-label="Mobile Navigation">
+      <button type="button" class="mobile-nav-item is-active" data-nav="dashboard" data-nav-item="dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        <span>Home</span>
+      </button>
+      <button type="button" class="mobile-nav-item" data-nav="subjects" data-nav-item="subjects">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span>Learn</span>
+      </button>
+      <button type="button" class="mobile-nav-item" data-nav="history" data-nav-item="history">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+        <span>Progress</span>
+      </button>
+      <button type="button" class="mobile-nav-item" data-nav="achievements" data-nav-item="achievements">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
+        <span>Badges</span>
+      </button>
+      <button type="button" class="mobile-nav-item" data-nav="settings" data-nav-item="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"/></svg>
+        <span>Settings</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Global Quick Search Modal (Ctrl + K) -->
+  <div id="search-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="search-modal-title">
+    <div class="modal-panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:var(--space-3);">
+        <strong id="search-modal-title" style="font-family:var(--font-display); font-size:1.1rem;">Quick Syllabus Navigator</strong>
+        <button type="button" class="btn-glass btn-sm" id="close-search-btn">Esc ✕</button>
+      </div>
+      <input id="global-search-input" class="input-3d" type="search" placeholder="Type a subject, chapter topic, or 'Class 10'..." style="margin-bottom:var(--space-3);" />
+      <div id="global-search-results" style="display:grid; gap:8px;"></div>
+    </div>
+  </div>
+
+  <!-- Accessible Confirmation Modal -->
+  <div id="confirm-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+    <div class="modal-panel" style="max-width:440px;">
+      <h2 id="confirm-modal-title" style="font-family:var(--font-display); font-size:1.3rem; margin-bottom:8px;">Confirm Action</h2>
+      <p id="confirm-modal-msg" style="color:var(--text-secondary); font-size:0.92rem; margin-bottom:var(--space-5);"></p>
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button type="button" class="btn-glass btn-sm" id="confirm-modal-cancel">Cancel</button>
+        <button type="button" class="btn-3d btn-sm" id="confirm-modal-ok">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modular ES6+ Scripts (Works directly via file:// double-click AND on Vercel https://) -->
+  <script defer src="./js/data/syllabus.js"></script>
+  <script defer src="./data/questions.js"></script>
+  <script defer src="./js/storage.js"></script>
+  <script defer src="./js/router.js"></script>
+  <script defer src="./js/auth.js"></script>
+  <script defer src="./js/achievements.js"></script>
+  <script defer src="./js/dashboard.js"></script>
+  <script defer src="./js/quiz.js"></script>
+  <script defer src="./js/results.js"></script>
+  <script defer src="./js/history.js"></script>
+  <script defer src="./js/app.js"></script>
+</body>
+</html>

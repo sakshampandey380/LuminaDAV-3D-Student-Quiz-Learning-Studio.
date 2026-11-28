@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="prismTop" x1="15" y1="15" x2="105" y2="65" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#818CF8"/>
+      <stop offset="100%" stop-color="#C084FC"/>
+    </linearGradient>
+    <linearGradient id="prismLeft" x1="20" y1="45" x2="60" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#4F46E5"/>
+    </linearGradient>
+    <linearGradient id="prismRight" x1="60" y1="45" x2="102" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7C3AED"/>
+      <stop offset="100%" stop-color="#EC4899"/>
+    </linearGradient>
+    <linearGradient id="goldTassel" x1="85" y1="42" x2="102" y2="82" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+    </filter>
+  </defs>
+  <rect x="8" y="8" width="104" height="104" rx="28" fill="#0F172A" stroke="url(#prismTop)" stroke-width="2.5"/>
+  <!-- 3D Isometric Book / Cube Base -->
+  <path d="M60 54 L24 38 L24 78 L60 96 Z" fill="url(#prismLeft)" opacity="0.95"/>
+  <path d="M60 54 L96 38 L96 78 L60 96 Z" fill="url(#prismRight)" opacity="0.95"/>
+  <!-- Floating 3D Graduation Cap Top -->
+  <path d="M60 20 L102 38 L60 56 L18 38 Z" fill="url(#prismTop)" filter="url(#glow)"/>
+  <path d="M60 24 L94 38 L60 52 L26 38 Z" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="1.5"/>
+  <!-- Center Spark Star -->
+  <path d="M60 30 L63 36 L69 38 L63 40 L60 46 L57 40 L51 38 L57 36 Z" fill="#FFFFFF"/>
+  <!-- Gold Tassel -->
+  <path d="M60 38 L94 46 L94 68" stroke="url(#goldTassel)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="94" cy="71" r="5" fill="url(#goldTassel)"/>
+</svg>

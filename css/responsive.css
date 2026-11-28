@@ -1,0 +1,177 @@
+/* ==========================================================================
+   Mobile-First Responsive Breakpoints (Mobile, Tablet, Laptop, Desktop)
+   ========================================================================== */
+
+/* Mobile Topbar Compactness (<= 640px) */
+@media (max-width: 640px) {
+  .topbar-xp-pill,
+  .topbar-profile-name {
+    display: none;
+  }
+
+  .app-topbar {
+    padding: 0 var(--space-3);
+    gap: var(--space-2);
+  }
+}
+
+@media (max-width: 370px) {
+  .topbar-streak-pill {
+    display: none;
+  }
+}
+
+/* Small Mobile Safeguards (<= 420px) */
+@media (max-width: 420px) {
+  .brand-subtitle {
+    display: none;
+  }
+
+  .brand-title {
+    font-size: 1.05rem;
+  }
+
+  .brand-logo {
+    width: 36px;
+    height: 36px;
+  }
+
+  .grid-4 {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-3);
+  }
+
+  .avatar-picker-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  /* Scale Hanging 3D ID Card cleanly so it never crowds mobile screens */
+  .id-stage-card {
+    min-height: 360px;
+  }
+
+  .lanyard-rig {
+    transform: scale(0.88);
+    transform-origin: top center;
+    margin-bottom: -28px;
+  }
+
+  .quiz-question-card {
+    padding: var(--space-4);
+  }
+}
+
+/* Tablet & Up (>= 640px) */
+@media (min-width: 640px) {
+  .app-topbar {
+    padding: 0 var(--space-6);
+  }
+
+  .topbar-center {
+    display: block;
+  }
+
+  .app-main {
+    padding: var(--space-6) var(--space-6) var(--space-12);
+  }
+
+  .grid-2 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .grid-3 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .grid-4 {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .quiz-options-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Desktop & Laptop (>= 1024px) — Enable Persistent Glassmorphic Sidebar */
+@media (min-width: 1024px) {
+  .app-shell.is-authenticated {
+    padding-left: var(--sidebar-width);
+    padding-bottom: 0;
+  }
+
+  .app-shell.is-authenticated .mobile-bottom-nav {
+    display: none;
+  }
+
+  .app-shell.is-authenticated .app-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: var(--sidebar-width);
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: var(--space-5) var(--space-4);
+    background: var(--surface-glass-strong);
+    backdrop-filter: blur(24px) saturate(170%);
+    -webkit-backdrop-filter: blur(24px) saturate(170%);
+    border-right: 1px solid var(--border-glass);
+    overflow-y: auto;
+  }
+
+  .sidebar-nav-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: var(--space-6);
+  }
+
+  .sidebar-nav-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: 0.75rem 0.95rem;
+    border-radius: var(--radius-md);
+    color: var(--text-muted);
+    font-weight: 600;
+    font-size: 0.92rem;
+    text-align: left;
+    transition: all 0.22s var(--ease-spring);
+  }
+
+  .sidebar-nav-btn svg {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+
+  .sidebar-nav-btn:hover {
+    color: var(--text-primary);
+    background: var(--surface-glass-soft);
+    transform: translateX(3px);
+  }
+
+  .sidebar-nav-btn.is-active {
+    color: #ffffff;
+    background: var(--grad-primary);
+    box-shadow: var(--shadow-neon-blue);
+  }
+
+  .dashboard-hero-grid {
+    grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.85fr);
+  }
+
+  .grid-3 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* Wide Desktop (>= 1280px) */
+@media (min-width: 1280px) {
+  .app-main {
+    padding: var(--space-8) var(--space-8) var(--space-12);
+  }
+}

@@ -1,0 +1,265 @@
+/* ==========================================================================
+   3D Animations, Hanging ID Physics & Special Quiz Clap/Fold Page Transition
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Special Quiz 3D Page Fold / Clap / Ghost-Trail Transition (Section 7)
+   -------------------------------------------------------------------------- */
+.quiz-card-ghost {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+}
+
+.quiz-clap-flash {
+  position: absolute;
+  inset: -16px;
+  pointer-events: none;
+  z-index: 5;
+  border-radius: var(--radius-xl);
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(56, 189, 248, 0.45) 0%,
+    rgba(139, 92, 246, 0.28) 36%,
+    transparent 72%
+  );
+  opacity: 0;
+  animation: quizClapPulse 440ms var(--ease-spring) forwards;
+}
+
+/* Outgoing Card: Pulled & Folded Inward with Glowing Ghost Trail */
+.anim-clap-out-next {
+  animation: quizFoldPullOutNext 460ms cubic-bezier(0.32, 0, 0.24, 1) forwards;
+}
+
+.anim-clap-out-prev {
+  animation: quizFoldPullOutPrev 460ms cubic-bezier(0.32, 0, 0.24, 1) forwards;
+}
+
+/* Incoming Card: Unfolding from Center with Soft Snap & Glow */
+.anim-clap-in-next {
+  animation: quizFoldClapInNext 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.anim-clap-in-prev {
+  animation: quizFoldClapInPrev 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes quizFoldPullOutNext {
+  0% {
+    opacity: 1;
+    transform: perspective(1400px) rotateY(0deg) rotateX(0deg) scale(1) translateZ(0);
+    filter: blur(0px);
+    box-shadow: 0 18px 40px rgba(3, 6, 24, 0.65);
+  }
+  42% {
+    opacity: 0.88;
+    transform: perspective(1400px) rotateY(-38deg) rotateX(9deg) scale(0.92) translateZ(-70px);
+    filter: blur(1.5px);
+    box-shadow: -22px 0 55px rgba(56, 189, 248, 0.6), 0 0 38px rgba(139, 92, 246, 0.55);
+  }
+  100% {
+    opacity: 0;
+    transform: perspective(1400px) rotateY(-78deg) rotateX(16deg) scale(0.76) translateX(-48px) translateZ(-210px);
+    filter: blur(7px);
+    box-shadow: -35px 0 75px rgba(56, 189, 248, 0), 0 0 60px rgba(168, 85, 247, 0);
+  }
+}
+
+@keyframes quizFoldPullOutPrev {
+  0% {
+    opacity: 1;
+    transform: perspective(1400px) rotateY(0deg) rotateX(0deg) scale(1) translateZ(0);
+    filter: blur(0px);
+  }
+  42% {
+    opacity: 0.88;
+    transform: perspective(1400px) rotateY(38deg) rotateX(9deg) scale(0.92) translateZ(-70px);
+    filter: blur(1.5px);
+    box-shadow: 22px 0 55px rgba(56, 189, 248, 0.6), 0 0 38px rgba(139, 92, 246, 0.55);
+  }
+  100% {
+    opacity: 0;
+    transform: perspective(1400px) rotateY(78deg) rotateX(16deg) scale(0.76) translateX(48px) translateZ(-210px);
+    filter: blur(7px);
+  }
+}
+
+@keyframes quizFoldClapInNext {
+  0% {
+    opacity: 0;
+    transform: perspective(1400px) rotateY(56deg) rotateX(-12deg) scale(0.82) translateZ(-140px);
+    filter: blur(5px);
+    box-shadow: 0 0 65px rgba(56, 189, 248, 0.65);
+  }
+  62% {
+    opacity: 1;
+    transform: perspective(1400px) rotateY(-4deg) rotateX(2deg) scale(1.015) translateZ(14px);
+    filter: blur(0px);
+    box-shadow: 0 0 36px rgba(129, 140, 248, 0.42), var(--shadow-3d-lg);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1400px) rotateY(0deg) rotateX(0deg) scale(1) translateZ(0);
+    filter: blur(0px);
+    box-shadow: var(--shadow-3d-lg);
+  }
+}
+
+@keyframes quizFoldClapInPrev {
+  0% {
+    opacity: 0;
+    transform: perspective(1400px) rotateY(-56deg) rotateX(-12deg) scale(0.82) translateZ(-140px);
+    filter: blur(5px);
+    box-shadow: 0 0 65px rgba(56, 189, 248, 0.65);
+  }
+  62% {
+    opacity: 1;
+    transform: perspective(1400px) rotateY(4deg) rotateX(2deg) scale(1.015) translateZ(14px);
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1400px) rotateY(0deg) rotateX(0deg) scale(1) translateZ(0);
+    filter: blur(0px);
+  }
+}
+
+@keyframes quizClapPulse {
+  0% {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+  40% {
+    opacity: 0.92;
+    transform: scale(1.03);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.14);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   2. Hanging 3D Student ID Card Natural Swing & Float
+   -------------------------------------------------------------------------- */
+.lanyard-idle-swing {
+  animation: lanyardPendulumIdle 6.5s ease-in-out infinite;
+}
+
+.lanyard-pendulum.is-swinging {
+  animation: lanyardTapSwing 1.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes lanyardPendulumIdle {
+  0%, 100% {
+    transform: rotateZ(-1.6deg) rotateY(-4deg) rotateX(2deg);
+  }
+  50% {
+    transform: rotateZ(1.6deg) rotateY(4deg) rotateX(-1.5deg);
+  }
+}
+
+@keyframes lanyardTapSwing {
+  0% { transform: rotateZ(0deg) rotateX(0deg); }
+  18% { transform: rotateZ(9deg) rotateX(10deg) rotateY(-12deg); }
+  40% { transform: rotateZ(-6.5deg) rotateX(-6deg) rotateY(9deg); }
+  62% { transform: rotateZ(3.8deg) rotateX(3deg) rotateY(-5deg); }
+  82% { transform: rotateZ(-1.8deg) rotateX(-1deg) rotateY(2deg); }
+  100% { transform: rotateZ(0deg) rotateX(0deg) rotateY(0deg); }
+}
+
+/* --------------------------------------------------------------------------
+   3. Page Route Transitions, Answer Feedback & Floating Props
+   -------------------------------------------------------------------------- */
+.stage-enter-3d {
+  animation: stageEnter3D 420ms var(--ease-spring) forwards;
+}
+
+@keyframes stageEnter3D {
+  0% {
+    opacity: 0;
+    transform: perspective(1400px) translateY(16px) rotateX(4deg) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1400px) translateY(0) rotateX(0deg) scale(1);
+  }
+}
+
+.anim-answer-correct {
+  animation: gentleMintPop 420ms var(--ease-bounce);
+}
+
+.anim-answer-wrong {
+  animation: gentleCoralNudge 380ms ease-out;
+}
+
+@keyframes gentleMintPop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.028); }
+  100% { transform: scale(1); }
+}
+
+@keyframes gentleCoralNudge {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  65% { transform: translateX(4px); }
+}
+
+.float-slow {
+  animation: floatSlow 6s ease-in-out infinite;
+}
+
+.float-delayed {
+  animation: floatSlow 7.5s ease-in-out 1.5s infinite;
+}
+
+@keyframes floatSlow {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -10px, 0); }
+}
+
+.toast-enter {
+  animation: toastSlideIn 320ms var(--ease-bounce) forwards;
+}
+
+@keyframes toastSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(28px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   4. Accessibility: Reduced Motion Support (System OR User Preference)
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+[data-motion="reduced"] *,
+[data-motion="reduced"] *::before,
+[data-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.08s !important;
+}
+
+[data-motion="reduced"] .glass-card.tilt-3d:hover {
+  transform: translateY(-2px);
+}
