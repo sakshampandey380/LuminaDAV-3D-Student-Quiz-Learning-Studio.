@@ -1,145 +1,288 @@
-# LuminaDAV 3D — Student Quiz & Learning Application
+# LuminaDAV 3D — Student Quiz & Learning Studio
 
-A lightweight, portable, visually rich **3D Student Quiz & Learning Studio** built exclusively with **HTML5**, **CSS3**, and **Vanilla JavaScript (ES6+)** — zero frontend frameworks, zero build steps, zero required extensions, and zero external chart libraries.
+An immersive, gamified student learning and quiz application built with **HTML5, CSS3, and Vanilla JavaScript (ES6+)**. LuminaDAV 3D combines interactive quizzes, student profiles, academic progress tracking, achievements, and a polished 3D visual experience in a responsive browser-based learning environment.
 
-Designed for school students from **Class 2 to Class 12** around a configurable **DAV School Syllabus** structure across Primary, Middle, Secondary, and Senior Secondary wings.
-
----
-
-## 1. Key Features
-
-- **Zero-Install Direct Browser Execution (`file://`) + Instant Vercel Deployment (`https://`)**:
-  - Double-click `index.html` directly from your folder to run manually in Chrome, Edge, Firefox, Brave, or Safari — **no VS Code extensions, no Python/Node server, and no downloads required**.
-  - Deploy the exact same folder directly to **Vercel**, **Netlify**, or **GitHub Pages** with zero build configuration (`vercel.json` included).
-- **15-Page Interactive SPA Flow**:
-  1. Animated 3D Welcome / Landing Screen
-  2. Student Sign Up (Flexible login method: Password, 4-digit PIN, Date of Birth, or Username-Only)
-  3. Student Login + Quick Account Switcher + Instant Demo Tour
-  4. Personalized Student Dashboard
-  5. Class Selection (Class 2 to Class 12 across 4 School Wings)
-  6. Subject Selection Hub (with search & `All / Recent / Alphabetical` filters)
-  7. 3D Planetary Chapter Orbit Selection (with star ratings)
-  8. Quiz Instructions & Difficulty/Timer Briefing
-  9. Live 3D Quiz Interface (keyboard shortcuts `1–4` / `A–D`, Skip, Mark for Review, palette navigator, countdown timer)
-  10. Animated Quiz Results Screen (circular SVG progress ring & non-shaming motivational feedback)
-  11. Detailed Answer Review Screen (per-question breakdown & explanations)
-  12. Quiz History & Pure-SVG Academic Progress Charts (filters by Subject, Class, Date, Performance)
-  13. Gamified 3D Achievements & XP Level Vault (10 dynamic medallions)
-  14. Student Profile & Interactive Hanging 3D ID Studio
-  15. Application Settings & 4 Visual 3D Themes (`Nebula Violet`, `Sky Sanctuary`, `Cyber HUD`, `Pearl Aurora`)
-- **Hanging 3D Student ID Card**: Suspended from a woven fabric lanyard strap with metallic swivel clip, translucent acrylic border, decorative stripes, pointer-driven 3D swing/tilt, and 180° flip to inspect back-side scholar stats and barcode.
-- **Custom 3D Quiz Question Transition**: Uses `perspective`, `transform-style: preserve-3d`, `rotateY`, `rotateX`, `scale`, `blur`, and radial glow flash so outgoing questions fold/pull inward with a ghost trail while the next question unfolds smoothly from the center.
+> **Project type:** Frontend / static web application  
+> **Learning framework:** Configurable DAV-style syllabus structure  
+> **Supported classes:** Class 2–12  
+> **Backend:** Not required — student data is stored locally in the browser
 
 ---
 
-## 2. Project Structure
+## ✨ Highlights
+
+- **15-page single-page application experience** with hash-based navigation.
+- **Student registration and login** with multiple login options, including password, PIN, date of birth, and username-only mode.
+- **Personalized student dashboard** with learning progress and quick access to activities.
+- **Class selection from 2 to 12**, organized into Primary, Middle, Secondary, and Senior Secondary wings.
+- **Subject and chapter exploration** with search and sorting/filtering options.
+- **Interactive quiz experience** with multiple-choice questions, countdown timer, question palette, skip, and mark-for-review features.
+- **Keyboard answer shortcuts** using `1–4` and `A–D`.
+- **Quiz results and answer review** with explanations and score feedback.
+- **Quiz history and academic analytics** including score trajectory and subject-wise accuracy charts rendered with SVG.
+- **Gamification system** with XP, levels, learning streaks, and 10 achievement badges.
+- **Interactive 3D student ID card** with lanyard, swing/tilt interaction, and a flip-to-view design.
+- **Four visual themes:** Nebula Violet, Sky Sanctuary, Cyber HUD, and Pearl Aurora.
+- **3D animations and motion effects** for transitions, cards, buttons, and quiz questions.
+- **Responsive layouts** for mobile, tablet, laptop, and desktop.
+- **Reduced-motion preference support** and accessible status announcements.
+- **No frontend framework, package installation, or build process required.**
+
+---
+
+## 🧑‍🎓 Student Learning Journey
+
+The application is organized into the following 15 views:
+
+1. Welcome and animated landing screen
+2. Student sign-up
+3. Student login and account switcher
+4. Student dashboard
+5. Class selection (2–12)
+6. Subject selection
+7. Chapter selection
+8. Quiz instructions
+9. Live quiz
+10. Quiz results
+11. Answer review
+12. Quiz history and progress
+13. Achievements and XP
+14. Student profile and 3D ID card
+15. Settings and visual themes
+
+The intended learning flow is:
+
+**Sign in → Choose class → Select subject → Explore chapter → Take quiz → Review answers → Track progress → Unlock achievements**
+
+---
+
+## 🎮 Quiz Features
+
+- Multiple-choice practice questions
+- Easy, medium, and hard question levels
+- Countdown timer with configurable settings
+- Question navigation palette
+- Skip and mark-for-review controls
+- Keyboard-based answer selection
+- Score calculation and percentage display
+- Question-by-question answer review
+- Explanations for sample questions
+- Motivational result feedback
+
+The repository includes a **sample practice question bank**. Question coverage and syllabus content can be expanded or customized in the data files.
+
+---
+
+## 🏆 Progress & Gamification
+
+LuminaDAV 3D encourages consistent learning through:
+
+- XP rewards and student levels
+- Current and longest learning streaks
+- Quiz attempt history
+- Subject-wise accuracy
+- Score progress charts
+- Achievement unlocks
+- Student profile and ID card statistics
+
+Achievement examples include completing the first quiz, earning a perfect score, completing multiple quizzes, subject-based milestones, speed challenges, and maintaining learning streaks.
+
+---
+
+## 🎨 3D Interface & Design
+
+The interface uses a layered visual system featuring:
+
+- Glassmorphism and translucent cards
+- Perspective-based 3D transforms
+- Animated ambient background elements
+- Floating orbs and particle effects
+- 3D buttons and card tilt interactions
+- Fold-and-unfold quiz question transitions
+- Hanging student ID card with lanyard interaction
+- Theme-based colors, gradients, and glow effects
+
+The four available themes are:
+
+- **Nebula Violet**
+- **Sky Sanctuary**
+- **Cyber HUD**
+- **Pearl Aurora**
+
+Animations are designed to enhance the experience while respecting reduced-motion settings.
+
+---
+
+## 🧰 Technology Stack
+
+| Technology | Usage |
+|---|---|
+| HTML5 | Application structure and views |
+| CSS3 | Layout, responsive design, themes, glassmorphism, and 3D effects |
+| Vanilla JavaScript (ES6+) | Application logic, routing, authentication, quizzes, and state |
+| Web Crypto API | Password hashing using PBKDF2 where supported |
+| LocalStorage | Persistent student accounts, settings, quiz history, and progress |
+| SessionStorage | Temporary session persistence |
+| SVG | Icons, score rings, analytics charts, and visual elements |
+| Canvas | Ambient particle effects |
+| Vercel | Static deployment configuration |
+
+No React, Vue, Angular, Node.js server, database server, or bundler is required to run the current version.
+
+---
+
+## 📁 Project Structure
 
 ```text
 Quiz Application/
 ├── index.html
-├── vercel.json         # Zero-config Vercel static deployment rules
 ├── README.md
+├── vercel.json
 ├── assets/
 │   ├── icons/
 │   │   └── logo.svg
-│   └── images/         # 10 visual world & 3D showcase assets
+│   └── images/
+│       ├── cosmic-quiz-quest.jpg
+│       ├── cyber-hud-analytics.jpg
+│       ├── hero-holo-desk.jpg
+│       ├── id-card-showcase.jpg
+│       ├── island-adventure-map.jpg
+│       ├── milo-gamified-badges.jpg
+│       ├── pastel-glass-dashboard.jpg
+│       ├── sky-sanctuary-bg.jpg
+│       ├── space-planet-journey.jpg
+│       └── stacked-3d-cards.jpg
 ├── css/
-│   ├── reset.css       # Accessible reset & focus styles
-│   ├── variables.css   # CSS variables & 4 complete visual themes
-│   ├── layout.css      # Shell, ambient 3D backdrop, sidebar, mobile dock
-│   ├── components.css  # 3D crystal buttons, glass cards, hanging 3D ID card, quiz UI
-│   ├── animations.css  # 3D page fold/clap quiz transitions, lanyard physics, reduced-motion
-│   └── responsive.css  # Mobile, tablet, laptop & desktop breakpoints
+│   ├── reset.css
+│   ├── variables.css
+│   ├── layout.css
+│   ├── components.css
+│   ├── animations.css
+│   └── responsive.css
 ├── js/
-│   ├── app.js          # App bootstrap, 3D pointer tilt, particle canvas, Ctrl+K search, audio chimes
-│   ├── router.js       # Hash router across all 15 views
-│   ├── storage.js      # Per-student isolated localStorage manager & progress engine
-│   ├── auth.js         # Salted Web Crypto PBKDF2 hashing (with file:// fallback), Sign Up & Login
-│   ├── dashboard.js    # Student dashboard & SVG progress ring
-│   ├── quiz.js         # Class/Subject/Chapter views & 3D quiz engine
-│   ├── results.js      # Animated results & per-question answer review
-│   ├── history.js      # Filtered quiz history & pure-SVG trajectory/accuracy charts
-│   ├── achievements.js # XP levels, 10 achievement badges, 3D ID studio & settings
+│   ├── app.js
+│   ├── router.js
+│   ├── storage.js
+│   ├── auth.js
+│   ├── dashboard.js
+│   ├── quiz.js
+│   ├── results.js
+│   ├── history.js
+│   ├── achievements.js
 │   └── data/
-│       └── syllabus.js # Configurable Class 2–12 wings, subjects, chapters & avatars
+│       └── syllabus.js
 └── data/
-    └── questions.js    # Clearly labeled sample practice question bank (Classes 2–12)
+    └── questions.js
 ```
 
----
+### Main modules
 
-## 3. How to Run Locally & Deploy on Vercel
-
-### Run Manually on Your Computer (No Downloads or Extensions Needed)
-Simply open your file explorer, navigate to `Quiz Application`, and **double-click `index.html`** to open it directly in Chrome, Edge, Firefox, or Safari.
-
-### Deploy Live on Vercel (For Mobile, Tablet & Public Sharing)
-1. Push this `Quiz Application` folder to a GitHub repository (or install Vercel CLI / drag into Vercel).
-2. Go to **https://vercel.com/new** and import the repository.
-3. Leave **Framework Preset** as **Other** (no Build Command needed; Output Directory is `.`).
-4. Click **Deploy** — your responsive 3D quiz website goes live immediately over `https://`!
-
----
-
-## 4. How to Customize Syllabus & Questions
-
-> **Note on Sample Questions**: All bundled questions are clearly labeled **Sample Practice Questions** aligned with general Class 2–12 progressions. They are not claimed to be official copyrighted DAV board papers.
-
-### Adding a New Subject
-1. Open `js/data/syllabus.js`.
-2. Add an SVG icon string in `SUBJECT_ICONS` and metadata (`id`, `name`, `color`, `glow`, `gradient`, `description`) in `SUBJECT_CATALOG`.
-3. Add chapter entries under the desired wing(s) (`primary`, `middle`, `secondary`, `senior`) in `BAND_CHAPTER_TEMPLATES`.
-
-### Adding New Chapters
-1. Open `js/data/syllabus.js` and locate `BAND_CHAPTER_TEMPLATES`.
-2. Append a chapter object to the subject array:
-   ```js
-   {
-     slug: 'light-shadows-mirrors',
-     title: 'Light, Shadows & Reflections',
-     topics: ['Luminous Objects', 'Pinhole Camera', 'Plane Mirrors'],
-     difficulties: ['Easy', 'Medium', 'Hard']
-   }
-   ```
-   Each chapter automatically receives a unique ID formatted as `c<ClassNumber>-<subjectId>-<slug>`.
-
-### Adding Authentic Quiz Questions
-1. Open `data/questions.js`.
-2. **For an exact chapter**, add an array under `CUSTOM_CHAPTER_QUESTIONS`:
-   ```js
-   const CUSTOM_CHAPTER_QUESTIONS = {
-     'c6-science-light-shadows-mirrors': [
-       {
-         id: 'dav-c6-sci-light-1',
-         band: 'middle',
-         subjectId: 'science',
-         difficulty: 'Easy',
-         question: 'Which object allows light to pass through it completely?',
-         options: ['Wood', 'Clear glass', 'Cardboard', 'Stone'],
-         correctIndex: 1,
-         explanation: 'Transparent materials like clear glass allow light to pass through completely.'
-       }
-     ]
-   };
-   ```
-3. **For a class wing & subject pool**, append items to `SAMPLE_QUESTION_BANK` with `band` (`'primary' | 'middle' | 'secondary' | 'senior'`), `subjectId`, `difficulty` (`'Easy' | 'Medium' | 'Hard'`), `question`, `options` (4 strings), `correctIndex` (`0–3`), and `explanation`.
+- `app.js` — application bootstrap, global interactions, ambient effects, search, and sound.
+- `router.js` — hash-based navigation and route handling.
+- `storage.js` — local student data, settings, sessions, quiz attempts, and progress.
+- `auth.js` — registration, login, and credential handling.
+- `dashboard.js` — student dashboard and progress overview.
+- `quiz.js` — class, subject, chapter, and quiz experience.
+- `results.js` — quiz results and answer review.
+- `history.js` — quiz history, filters, and SVG analytics.
+- `achievements.js` — XP, badges, profile, 3D ID card, and settings.
+- `js/data/syllabus.js` — class wings, subjects, chapters, and student avatars.
+- `data/questions.js` — sample practice question bank.
 
 ---
 
-## 5. How `localStorage` Works & Security Notice
+## 🚀 Run Locally
 
-- All persistent state is stored under `dav_lumina_3d_store_v1`, with active login state in `dav_lumina_3d_session_v1` (or `sessionStorage` when *Remember Me* is unchecked).
-- **Strict Multi-Student Isolation**: `studentData[studentId]` stores each student's `selectedClass`, `xp`, `streak`, `attempts`, `unlockedAchievements`, `lastVisited`, and `settings` separately so one student's history never appears in another student's dashboard.
-- **Credential Hashing**: Passwords, 4-digit PINs, and DOB credentials are **never stored in plain text**. On Vercel (`https://`) and `localhost`, credentials use **Web Crypto API `PBKDF2` (`SHA-256`, 60,000 iterations)** with a 16-byte random salt; on restricted `file://` contexts, they automatically fall back to a multi-round salted hash.
-- **Prototype Security Disclaimer**: `localStorage`-based authentication is designed **only for a client-side local prototype**. Anyone with direct access to browser DevTools on a shared device can inspect or clear browser storage.
+### Option 1: Open directly
+
+1. Download or clone this repository.
+2. Open the project folder.
+3. Double-click `index.html`.
+4. Use a modern browser such as Chrome, Edge, Firefox, or Safari.
+
+The application is designed to support direct `file://` execution. Some browser APIs or features may behave differently depending on browser security restrictions.
+
+### Option 2: Run with a local static server
+
+If you prefer a local development server, use the VS Code Live Server extension or any static file server. No compilation is needed.
 
 ---
 
-## 6. Current Limitations & Future Backend Possibilities
+## 🌐 Deploy to Vercel
 
-### Current Limitations
-- Each visitor's accounts and quiz history live in their own browser storage unless exported via **Settings → Export My Progress (JSON)**.
+1. Push the project to a GitHub repository.
+2. Sign in to [Vercel](https://vercel.com/).
+3. Select **Add New → Project**.
+4. Import the GitHub repository.
+5. Set the framework preset to **Other**.
+6. Leave the build command empty.
+7. Set the output directory to `.` if required.
+8. Deploy.
 
-### Future Backend Integration Possibilities
-- Connect `js/storage.js` and `js/auth.js` to a cloud database (Supabase, Firebase, or PostgreSQL on Vercel) so students can log in across multiple devices.
-- Add teacher portals to publish school-verified chapter quizzes live.
+The included `vercel.json` provides static deployment settings. You can also deploy the static project to services such as Netlify or GitHub Pages.
+
+---
+
+## 🗃️ Data & Privacy Notes
+
+- Student accounts, quiz attempts, settings, streaks, XP, and achievements are stored in the browser's local storage.
+- Session information may use session storage or local storage depending on the remember-me option.
+- The current application does **not** include a remote backend, cloud database, or cross-device synchronization.
+- Clearing browser storage can remove locally saved student information and progress.
+- Browser-local authentication is suitable for a learning/demo project, not as a substitute for production server-side authentication.
+- Avoid entering real sensitive personal information into a public demo.
+
+---
+
+## 🧩 Customization
+
+### Add or edit questions
+
+Update `data/questions.js`. The question bank contains sample practice questions and is designed to be extended with additional classes, subjects, difficulty levels, and explanations.
+
+### Customize syllabus content
+
+Edit `js/data/syllabus.js` to modify class wings, subjects, chapters, and related syllabus data.
+
+### Customize the interface
+
+- Theme variables and colors: `css/variables.css`
+- Layout and navigation: `css/layout.css`
+- Reusable visual components: `css/components.css`
+- Animations and transitions: `css/animations.css`
+- Responsive breakpoints: `css/responsive.css`
+
+---
+
+## 🛣️ Possible Future Improvements
+
+- Backend API and database for secure, synchronized student accounts
+- Teacher/admin dashboard and question management
+- Cloud backup and cross-device progress sync
+- Import/export of question banks
+- More syllabus-aligned questions and chapter coverage
+- Accessibility and usability testing across browsers
+- Automated unit and end-to-end tests
+- Production-grade authentication and account recovery
+
+---
+
+## 🤝 Contributing
+
+Contributions, ideas, bug reports, and improvements are welcome.
+
+1. Fork the repository.
+2. Create a feature branch.
+3. Make your changes.
+4. Test the application in a browser.
+5. Submit a pull request with a clear explanation.
+
+---
+
+## 📄 License
+
+No license file is currently included. Add a `LICENSE` file before explicitly granting others permission to use, modify, or redistribute this project. You may choose an appropriate open-source license such as MIT if that matches your intentions.
+
+---
+
+**LuminaDAV 3D — Make learning an adventure.**
