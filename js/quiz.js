@@ -1,6 +1,6 @@
 /**
- * Qwise Class Selection, Subject Hub, Chapter Orbit, Quiz Setup (5/6/10/15 Qs & easy/difficult/hard)
- * & Live 3D Quiz Engine with Inward Fold / Clap / Ghost-Trail Transition & Automatic Certificate Issuance.
+ * Qwise Class Selection, Subject Hub, Chapter Orbit, 15-Q Multi-Subject Question Challenge,
+ * Quiz Setup (5/6/10/15 Qs & easy/difficult/hard) & Live 3D Quiz Engine.
  */
 (function (Lumina) {
   'use strict';
@@ -132,9 +132,12 @@
                 Class ${classNum} Subjects (${allSubjects.length})
               </h1>
             </div>
-            <select id="subj-class-switcher" class="select-3d" style="width:auto; min-height:42px;">
-              ${Lumina.CLASS_LIST.map((c) => `<option value="${c}" ${c === classNum ? 'selected' : ''}>Switch to Class ${c}</option>`).join('')}
-            </select>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+              <button type="button" class="btn-3d btn-3d--mint btn-sm" data-nav="challenge">⚡ 15-Q Multi-Subject Challenge</button>
+              <select id="subj-class-switcher" class="select-3d" style="width:auto; min-height:42px;">
+                ${Lumina.CLASS_LIST.map((c) => `<option value="${c}" ${c === classNum ? 'selected' : ''}>Switch to Class ${c}</option>`).join('')}
+              </select>
+            </div>
           </div>
 
           <div style="display:flex; flex-wrap:wrap; gap:var(--space-3); align-items:center;">
@@ -230,6 +233,233 @@
 
     container.querySelector('#subj-class-switcher')?.addEventListener('change', (e) => {
       ctx.navigate('subjects', { class: e.target.value });
+    });
+  }
+
+  /* ========================================================================
+     Page 6B: 15-Question Mixed Subject Challenge ("Question Challenge")
+     Strictly Class-Wise • User Selects 3 or 4 Subjects • Awards Progress & Thinking Certificate
+     ======================================================================== */
+  function renderQuestionChallengeSetupView(container, ctx, params = {}) {
+    const studentId = ctx.currentAccount.studentId;
+    const state = Lumina.getStudentState(studentId);
+    const classNum = params.class ? Math.min(12, Math.max(2, Number(params.class))) : state.selectedClass;
+    if (classNum !== state.selectedClass) {
+      Lumina.setSelectedClass(studentId, classNum);
+      ctx.refreshTopbar();
+    }
+
+    const classSubjects = Lumina.getSubjectsForClass(classNum);
+    const validIdSet = new Set(classSubjects.map((s) => s.id));
+
+    const paramSubjIds = String(params.subjects || '')
+      .split(',')
+      .map((s) => Lumina.subjectNameToId(s.trim()))
+      .filter((id) => validIdSet.has(id));
+
+    const initialSelection = paramSubjIds.length >= 3 && paramSubjIds.length <= 4
+      ? paramSubjIds
+      : classSubjects.slice(0, 3).map((s) => s.id);
+
+    const selectedIds = new Set(initialSelection);
+    let timerOn = Boolean(state.settings.timerEnabled);
+
+    container.innerHTML = `
+      <section class="stage-view stage-enter-3d">
+        <nav class="breadcrumb-bar" aria-label="Breadcrumb">
+          <button type="button" class="breadcrumb-link" data-nav="dashboard">Dashboard</button>
+          <span>›</span>
+          <span style="color:var(--text-primary); font-weight:700;">15-Question Mixed Subject Challenge</span>
+        </nav>
+
+        <div class="glass-card section-block" style="border:1.5px solid rgba(52, 211, 153, 0.5); background: linear-gradient(135deg, rgba(15, 23, 42, 0.82), rgba(30, 41, 96, 0.78)), url('./assets/images/cosmic-quiz-quest.jpg') center/cover;">
+          <div style="display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:var(--space-4);">
+            <div style="max-width:680px;">
+              <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+                <span class="pill-badge pill-badge--streak">⚡ Question Challenge • Class ${classNum} Exclusive</span>
+                <span class="pill-badge pill-badge--glow">🏅 Progress Rate &amp; Thinking Ability Certificate</span>
+              </div>
+              <h1 style="font-family:var(--font-display); font-size:clamp(1.65rem, 3.2vw, 2.35rem); font-weight:800; color:#ffffff; margin-bottom:6px;">
+                Class ${classNum} Multi-Subject Question Challenge
+              </h1>
+              <p style="color:rgba(226, 232, 240, 0.92); font-size:0.94rem;">
+                Select any <strong>3 or 4 subjects</strong> below. You will face <strong>15 mixed questions strictly from Class ${classNum}</strong> across your chosen subjects and receive an official certificate with your <strong>Progress Marks</strong>, <strong>Progress Rate</strong>, and <strong>Thinking Ability</strong>!
+              </p>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:8px; min-width:210px;">
+              <label class="form-label" for="challenge-class-switcher" style="margin-bottom:0; color:#e2e8f0;">Challenge Class Level</label>
+              <select id="challenge-class-switcher" class="select-3d">
+                ${Lumina.CLASS_LIST.map((c) => `<option value="${c}" ${c === classNum ? 'selected' : ''}>Class ${c} Syllabus Only</option>`).join('')}
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-card section-block">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:var(--space-4);">
+            <div>
+              <h2 style="font-family:var(--font-display); font-size:1.25rem; font-weight:800;">
+                Step 1: Choose 3 or 4 Subjects from Class ${classNum}
+              </h2>
+              <p style="font-size:0.85rem; color:var(--text-muted);">
+                Click subject cards to select or swap. Only Class ${classNum} questions from your chosen subjects will appear.
+              </p>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+              <span class="pill-badge pill-badge--glow" id="challenge-selection-counter">Selected: ${selectedIds.size} Subjects</span>
+              <select class="select-3d" id="challenge-timer-select" style="width:auto; min-height:40px; padding:0.35rem 0.85rem; font-size:0.84rem;">
+                <option value="timed" ${timerOn ? 'selected' : ''}>⏱ Timed (45s / Question)</option>
+                <option value="relaxed" ${!timerOn ? 'selected' : ''}>🌿 Relaxed (No Timer)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="challenge-subjects-grid" id="challenge-subjects-grid" role="group" aria-label="Select 3 or 4 subjects for the Class ${classNum} Mixed Challenge"></div>
+
+          <div id="challenge-validation-msg" style="margin-top:var(--space-4);"></div>
+        </div>
+
+        <div class="glass-card" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--space-4);">
+          <div style="max-width:650px;">
+            <h2 style="font-family:var(--font-display); font-size:1.12rem; font-weight:800; margin-bottom:6px;">
+              What Your Challenge Certificate Will Display
+            </h2>
+            <ul style="display:grid; gap:6px; font-size:0.86rem; color:var(--text-secondary);">
+              <li>✦ <strong>15 Mixed Class-${classNum} Questions</strong> — Interleaved across your 3 or 4 selected subjects (zero out-of-class questions).</li>
+              <li>✦ <strong>Progress Marks &amp; Progress Rate</strong> — Exact score out of 15 plus growth comparison against your historical quiz trajectory.</li>
+              <li>✦ <strong>Thinking Ability Evaluation</strong> — Cognitive rating across Foundational Recall, Analytical Application &amp; Critical Problem-Solving.</li>
+            </ul>
+          </div>
+
+          <button type="button" class="btn-3d btn-3d--mint btn-lg" id="btn-launch-mixed-challenge">
+            <span>⚡ Start 15-Question Challenge</span>
+          </button>
+        </div>
+      </section>
+    `;
+
+    const gridEl = container.querySelector('#challenge-subjects-grid');
+    const counterEl = container.querySelector('#challenge-selection-counter');
+    const validationEl = container.querySelector('#challenge-validation-msg');
+    const launchBtn = container.querySelector('#btn-launch-mixed-challenge');
+
+    function computeQuotaMap() {
+      const ordered = classSubjects.filter((s) => selectedIds.has(s.id));
+      const map = new Map();
+      if (ordered.length === 0) return map;
+      const base = Math.floor(15 / ordered.length);
+      let rem = 15 % ordered.length;
+      ordered.forEach((s) => {
+        const q = base + (rem > 0 ? 1 : 0);
+        if (rem > 0) rem -= 1;
+        map.set(s.id, q);
+      });
+      return map;
+    }
+
+    function renderSubjectTiles() {
+      const quotaMap = computeQuotaMap();
+      const count = selectedIds.size;
+      const isValid = count >= 3 && count <= 4;
+
+      counterEl.textContent = `Selected: ${count} Subject${count === 1 ? '' : 's'} (Pick 3 or 4)`;
+      launchBtn.disabled = !isValid;
+
+      if (!isValid) {
+        validationEl.innerHTML = `
+          <div class="glass-card" style="padding:var(--space-3) var(--space-4); border-color:rgba(251, 191, 36, 0.65); background:rgba(251, 191, 36, 0.12);">
+            <strong style="color:var(--color-yellow-bright); font-size:0.88rem;">
+              ⚠️ Please select ${count < 3 ? `${3 - count} more subject${3 - count === 1 ? '' : 's'} (minimum 3, maximum 4)` : 'at most 4 subjects'} to launch the 15-Question Mixed Challenge.
+            </strong>
+          </div>
+        `;
+      } else {
+        const chosenNames = classSubjects.filter((s) => selectedIds.has(s.id)).map((s) => `${s.name} (${quotaMap.get(s.id)} Qs)`);
+        validationEl.innerHTML = `
+          <div class="glass-card" style="padding:var(--space-3) var(--space-4); border-color:rgba(52, 211, 153, 0.55); background:rgba(16, 185, 129, 0.11);">
+            <strong style="color:var(--color-mint); font-size:0.88rem;">
+              ✓ Ready! 15 Mixed Class-${classNum} Questions: ${escapeHtml(chosenNames.join('  •  '))}
+            </strong>
+          </div>
+        `;
+      }
+
+      gridEl.innerHTML = classSubjects.map((s) => {
+        const picked = selectedIds.has(s.id);
+        const qShare = quotaMap.get(s.id) || 0;
+        return `
+          <button
+            type="button"
+            class="challenge-subject-tile tilt-3d ${picked ? 'is-selected' : ''}"
+            data-subj-id="${escapeAttr(s.id)}"
+            aria-pressed="${picked ? 'true' : 'false'}"
+            style="--tile-accent:${s.color}; --tile-glow:${s.glow};"
+          >
+            <div style="display:flex; width:100%; align-items:center; justify-content:space-between; gap:8px;">
+              <div style="width:44px; height:44px; border-radius:14px; display:flex; align-items:center; justify-content:center; background:${s.gradient}; color:#ffffff; box-shadow:0 8px 18px ${s.glow};">
+                <span style="width:22px; height:22px; display:inline-flex;">${s.icon}</span>
+              </div>
+              <span class="challenge-check-indicator" aria-hidden="true">${picked ? '✓' : ''}</span>
+            </div>
+
+            <div>
+              <strong style="display:block; font-family:var(--font-display); font-size:1.12rem; font-weight:800; color:var(--text-primary); margin-bottom:2px;">
+                ${escapeHtml(s.name)}
+              </strong>
+              <span style="display:block; font-size:0.78rem; color:var(--text-muted); line-height:1.35;">
+                ${escapeHtml(s.description)}
+              </span>
+            </div>
+
+            <div style="display:flex; width:100%; align-items:center; justify-content:space-between; gap:6px; margin-top:4px;">
+              <span class="pill-badge" style="font-size:0.7rem;">Class ${classNum} • ${s.totalQuestions} Pool</span>
+              ${picked && isValid ? `<span class="pill-badge pill-badge--glow" style="font-size:0.7rem;">${qShare} Mixed Qs</span>` : ''}
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      gridEl.querySelectorAll('.challenge-subject-tile').forEach((tile) => {
+        tile.addEventListener('click', () => {
+          const id = tile.dataset.subjId;
+          if (selectedIds.has(id)) {
+            selectedIds.delete(id);
+          } else {
+            if (selectedIds.size >= 4) {
+              ctx.toast('You can select 3 or 4 subjects! Deselect one subject first to swap.');
+              return;
+            }
+            selectedIds.add(id);
+          }
+          renderSubjectTiles();
+        });
+      });
+    }
+
+    renderSubjectTiles();
+
+    container.querySelector('#challenge-class-switcher')?.addEventListener('change', (e) => {
+      ctx.navigate('challenge', { class: e.target.value });
+    });
+
+    container.querySelector('#challenge-timer-select')?.addEventListener('change', (e) => {
+      timerOn = e.target.value === 'timed';
+    });
+
+    launchBtn?.addEventListener('click', () => {
+      if (selectedIds.size < 3 || selectedIds.size > 4) {
+        ctx.toast('Please select 3 or 4 subjects to start the 15-Question Challenge.');
+        return;
+      }
+      const orderedIds = classSubjects.filter((s) => selectedIds.has(s.id)).map((s) => s.id);
+      ctx.navigate('quiz', {
+        mode: 'mixed-challenge',
+        class: classNum,
+        subjects: orderedIds.join(','),
+        count: 15,
+        timed: timerOn ? '1' : '0'
+      });
     });
   }
 
@@ -363,7 +593,7 @@
           <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:var(--space-4);">
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <span class="pill-badge pill-badge--glow">Class ${classNum} • ${subject.name}</span>
-              <span class="pill-badge pill-badge--streak">🏅 Certificate Eligible</span>
+              <span class="pill-badge pill-badge--streak">🏅 100% All-Correct Unlocks Certificate</span>
             </div>
             <button type="button" class="btn-glass btn-sm" id="btn-back-chapters">← Back to Units</button>
           </div>
@@ -434,11 +664,11 @@
           <div id="inst-availability-notice" style="margin-bottom:var(--space-4);"></div>
 
           <div class="glass-card" style="background:var(--surface-input); margin-bottom:var(--space-6);">
-            <h2 style="font-family:var(--font-display); font-size:1.05rem; margin-bottom:10px;">Scoring & Personalized Certificate Rules</h2>
+            <h2 style="font-family:var(--font-display); font-size:1.05rem; margin-bottom:10px;">Scoring &amp; Personalized Certificate Rules</h2>
             <ul style="display:grid; gap:8px; font-size:0.86rem; color:var(--text-secondary);">
               <li>✦ <strong>Dynamic Scoring</strong> — Correct answer: <strong>+1 point</strong> | Incorrect or Skipped: <strong>0 points</strong>.</li>
-              <li>✦ <strong>Strict Class & Subject Accuracy</strong> — Questions come exclusively from Class ${classNum} ${subject.name} without repeating.</li>
-              <li>✦ <strong>Official Personalized Certificate</strong> — Completing and submitting the quiz automatically generates a downloadable cosmic PDF certificate in your name!</li>
+              <li>✦ <strong>Strict Class &amp; Subject Accuracy</strong> — Questions come exclusively from Class ${classNum} ${subject.name} without repeating.</li>
+              <li>✦ <strong>100% All-Correct Certificate Rule</strong> — You earn your official Qwise Certificate <strong>only when every question is answered correctly (100%)</strong>! Otherwise you will be reminded to retry for perfection (or take the <button type="button" class="breadcrumb-link" data-nav="challenge" style="text-decoration:underline; font-weight:700;">15-Q Multi-Subject Challenge</button> for a Progress &amp; Thinking Certificate).</li>
             </ul>
           </div>
 
@@ -555,7 +785,7 @@
   }
 
   /* ========================================================================
-     Page 9: Live 3D Quiz Interface & Submission
+     Page 9: Live 3D Quiz Interface & Submission (Standard + 15-Q Mixed Challenge)
      ======================================================================== */
   function renderQuizInterfaceView(container, ctx, params = {}) {
     cleanupActiveQuizSession();
@@ -564,25 +794,51 @@
     const state = Lumina.getStudentState(studentId);
     const classNum = params.class ? Math.min(12, Math.max(2, Number(params.class))) : state.selectedClass;
     const classSubjects = Lumina.getSubjectsForClass(classNum);
-    const requestedSubjId = Lumina.subjectNameToId(params.subject);
-    const subjectId = classSubjects.some((s) => s.id === requestedSubjId) ? requestedSubjId : classSubjects[0].id;
-    const subject = Lumina.getSubjectMeta(subjectId);
-    const chapter = Lumina.getChapterById(classNum, subjectId, params.chapter);
-
-    const rawDiff = String(params.difficulty || 'easy').toLowerCase();
-    const difficulty = ['easy', 'difficult', 'hard', 'all'].includes(rawDiff) ? rawDiff : 'easy';
-    const requestedCount = ALLOWED_QUIZ_LENGTHS.includes(Number(params.count))
-      ? Number(params.count)
-      : 5;
+    const isMixedChallenge = params.mode === 'mixed-challenge';
     const isTimed = params.timed !== '0';
 
-    const selectionResult = Lumina.getQuizQuestions({
-      studentClass: classNum,
-      subject: subject.name,
-      chapter: chapter.chapterFilter,
-      difficulty,
-      questionCount: requestedCount
-    });
+    let selectionResult;
+    let subject = classSubjects[0];
+    let chapter = null;
+    let difficulty = 'easy';
+    let chosenSubjectMetas = [];
+
+    if (isMixedChallenge) {
+      const rawIds = String(params.subjects || '')
+        .split(',')
+        .map((s) => Lumina.subjectNameToId(s.trim()))
+        .filter(Boolean);
+      chosenSubjectMetas = classSubjects.filter((s) => rawIds.includes(s.id)).slice(0, 4);
+      if (chosenSubjectMetas.length < 3) {
+        chosenSubjectMetas = classSubjects.slice(0, 3);
+      }
+
+      selectionResult = Lumina.getMixedChallengeQuestions({
+        studentClass: classNum,
+        subjects: chosenSubjectMetas.map((s) => s.name),
+        questionCount: 15
+      });
+      difficulty = 'mixed';
+    } else {
+      const requestedSubjId = Lumina.subjectNameToId(params.subject);
+      const subjectId = classSubjects.some((s) => s.id === requestedSubjId) ? requestedSubjId : classSubjects[0].id;
+      subject = Lumina.getSubjectMeta(subjectId);
+      chapter = Lumina.getChapterById(classNum, subjectId, params.chapter);
+
+      const rawDiff = String(params.difficulty || 'easy').toLowerCase();
+      difficulty = ['easy', 'difficult', 'hard', 'all'].includes(rawDiff) ? rawDiff : 'easy';
+      const requestedCount = ALLOWED_QUIZ_LENGTHS.includes(Number(params.count))
+        ? Number(params.count)
+        : 5;
+
+      selectionResult = Lumina.getQuizQuestions({
+        studentClass: classNum,
+        subject: subject.name,
+        chapter: chapter.chapterFilter,
+        difficulty,
+        questionCount: requestedCount
+      });
+    }
 
     if (!selectionResult.ok) {
       container.innerHTML = `
@@ -591,12 +847,16 @@
             <span class="pill-badge pill-badge--streak" style="margin-bottom:12px;">More Questions Coming Soon</span>
             <h1 style="font-family:var(--font-display); font-size:1.5rem; margin-bottom:10px;">Question Pool Notice</h1>
             <p style="color:var(--text-secondary); margin-bottom:var(--space-5);">${escapeHtml(selectionResult.message)}</p>
-            <button type="button" class="btn-3d" id="btn-adjust-quiz-setup">← Adjust Quiz Setup</button>
+            <button type="button" class="btn-3d" id="btn-adjust-quiz-setup">← Adjust Setup</button>
           </div>
         </section>
       `;
       container.querySelector('#btn-adjust-quiz-setup')?.addEventListener('click', () => {
-        ctx.navigate('instructions', { class: classNum, subject: subjectId, chapter: chapter.id });
+        if (isMixedChallenge) {
+          ctx.navigate('challenge', { class: classNum });
+        } else {
+          ctx.navigate('instructions', { class: classNum, subject: subject.id, chapter: chapter?.id });
+        }
       });
       return;
     }
@@ -612,17 +872,24 @@
     const startedAtMs = Date.now();
     let remainingSeconds = totalQuestions * 45;
 
+    const headerTitle = isMixedChallenge
+      ? `Class ${classNum} Multi-Subject Challenge (${chosenSubjectMetas.map((s) => s.name).join(' • ')})`
+      : chapter.title;
+
     container.innerHTML = `
       <section class="stage-view stage-enter-3d" id="quiz-live-root">
         <div class="quiz-hud-bar">
           <div>
             <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:4px;">
               <span class="pill-badge pill-badge--glow">Class ${classNum}</span>
-              <span class="pill-badge" style="border-color:${subject.color}; color:${subject.color};">${subject.name}</span>
-              <span class="pill-badge">Difficulty: ${escapeHtml(formatDiffLabel(difficulty))}</span>
+              ${isMixedChallenge
+                ? chosenSubjectMetas.map((s) => `<span class="pill-badge" style="border-color:${s.color}; color:${s.color};">${escapeHtml(s.name)}</span>`).join('')
+                : `<span class="pill-badge" style="border-color:${subject.color}; color:${subject.color};">${escapeHtml(subject.name)}</span>
+                   <span class="pill-badge">Difficulty: ${escapeHtml(formatDiffLabel(difficulty))}</span>`
+              }
             </div>
-            <h1 style="font-family:var(--font-display); font-size:clamp(1.15rem, 2.2vw, 1.45rem); font-weight:800;">
-              ${escapeHtml(chapter.title)}
+            <h1 style="font-family:var(--font-display); font-size:clamp(1.1rem, 2.1vw, 1.42rem); font-weight:800;">
+              ${escapeHtml(headerTitle)}
             </h1>
           </div>
 
@@ -658,7 +925,7 @@
 
           <div style="display:flex; gap:10px;">
             <button type="button" class="btn-3d btn-sm" id="btn-q-next">Next Question →</button>
-            <button type="button" class="btn-3d btn-3d--mint btn-sm" id="btn-q-submit">Submit Quiz ✓</button>
+            <button type="button" class="btn-3d btn-3d--mint btn-sm" id="btn-q-submit">${isMixedChallenge ? 'Submit Challenge ✓' : 'Submit Quiz ✓'}</button>
           </div>
         </div>
       </section>
@@ -729,12 +996,16 @@
       const chosen = answers[idx];
       const isAnswered = chosen !== null;
       const letters = ['A', 'B', 'C', 'D'];
+      const qSubjMeta = Lumina.getSubjectMeta(Lumina.subjectNameToId(q.subject));
 
       const card = document.createElement('article');
       card.className = `quiz-question-card ${animClass}`.trim();
       card.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-          <span class="pill-badge">Question ${idx + 1} of ${totalQuestions} • ${formatDiffLabel(q.difficulty)}</span>
+          <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+            <span class="pill-badge">Question ${idx + 1} of ${totalQuestions} • ${formatDiffLabel(q.difficulty)}</span>
+            <span class="pill-badge" style="border-color:${qSubjMeta.color}; color:${qSubjMeta.color};">Class ${q.class} • ${escapeHtml(q.subject)}</span>
+          </div>
           <div style="display:flex; gap:6px; align-items:center;">
             <span style="font-family:var(--font-mono); font-size:0.72rem; color:var(--text-muted);">${escapeHtml(q.id)}</span>
             ${markedForReview[idx] ? '<span class="pill-badge pill-badge--streak">⚑ Marked for Review</span>' : ''}
@@ -859,6 +1130,7 @@
         }
         return {
           id: q.id,
+          subject: q.subject,
           question: q.question,
           options: q.options,
           correctIndex: q.answer,
@@ -869,31 +1141,64 @@
         };
       });
 
-      const quizTitle = chapter.chapterFilter === 'all'
-        ? `${subject.name} Challenge`
-        : `${subject.name}: ${chapter.title}`;
+      let savedAttempt;
+      if (isMixedChallenge) {
+        const subjNames = chosenSubjectMetas.map((s) => s.name);
+        savedAttempt = Lumina.saveQuizAttempt(studentId, {
+          mode: 'mixed-challenge',
+          selectedSubjects: subjNames,
+          quizTitle: `Class ${classNum} Multi-Subject Challenge`,
+          classNum,
+          subjectId: 'mixed-challenge',
+          subjectName: subjNames.join(', '),
+          chapterId: `c${classNum}-mixed-challenge-${chosenSubjectMetas.map((s) => s.id).join('-')}`,
+          chapterTitle: `15-Q Mixed Challenge (${subjNames.join(' • ')})`,
+          difficulty: 'Mixed (Easy • Difficult • Hard)',
+          totalQuestions,
+          correctCount,
+          wrongCount,
+          timeTakenSec: elapsedSec,
+          items
+        });
+      } else {
+        const quizTitle = chapter.chapterFilter === 'all'
+          ? `${subject.name} Challenge`
+          : `${subject.name}: ${chapter.title}`;
 
-      const savedAttempt = Lumina.saveQuizAttempt(studentId, {
-        quizTitle,
-        classNum,
-        subjectId,
-        subjectName: subject.name,
-        chapterId: chapter.id,
-        chapterTitle: chapter.title,
-        difficulty: formatDiffLabel(difficulty),
-        totalQuestions,
-        correctCount,
-        wrongCount,
-        timeTakenSec: elapsedSec,
-        items
-      });
+        savedAttempt = Lumina.saveQuizAttempt(studentId, {
+          mode: 'standard',
+          selectedSubjects: [subject.name],
+          quizTitle,
+          classNum,
+          subjectId: subject.id,
+          subjectName: subject.name,
+          chapterId: chapter.id,
+          chapterTitle: chapter.title,
+          difficulty: formatDiffLabel(difficulty),
+          totalQuestions,
+          correctCount,
+          wrongCount,
+          timeTakenSec: elapsedSec,
+          items
+        });
+      }
 
-      // Automatically issue personalized certificate upon completed quiz submission
-      Lumina.issueCertificateForAttempt(ctx.currentAccount, savedAttempt);
+      // Issue certificate ONLY if eligible (100% all-correct for standard quiz, or completed 15-Q mixed-challenge)
+      const issuedCert = Lumina.issueCertificateForAttempt(ctx.currentAccount, savedAttempt);
 
       const newlyUnlocked = Lumina.evaluateAchievements(studentId);
       ctx.setUnlockedAchievements?.(newlyUnlocked);
-      ctx.playSound('celebrate');
+      if (issuedCert) {
+        ctx.playSound('celebrate');
+        ctx.toast(
+          isMixedChallenge
+            ? '🏅 Challenge Complete! Progress & Thinking Ability Certificate issued!'
+            : '🎉 100% All Correct! Your official Qwise Certificate is ready!'
+        );
+      } else {
+        ctx.toast('⚠️ Try to complete all correct to get certificate!');
+      }
+
       ctx.refreshTopbar();
       ctx.navigate('results', { attempt: savedAttempt.attemptId }, true);
     }
@@ -909,7 +1214,7 @@
         }
         if (remainingSeconds <= 0) {
           timerText.textContent = '00:00';
-          ctx.toast('Time is up! Submitting your quiz answers.');
+          ctx.toast('Time is up! Submitting your answers.');
           finalizeQuizSubmission();
           return;
         }
@@ -930,9 +1235,11 @@
       const unansweredCount = answers.filter((a) => a === null).length;
       if (unansweredCount > 0) {
         ctx.confirmModal({
-          title: 'Submit Quiz & Issue Certificate?',
-          message: `You have ${unansweredCount} skipped/unanswered question(s) (0 points each). Submit now to view your results and receive your personalized certificate?`,
-          confirmText: 'Submit My Quiz',
+          title: isMixedChallenge ? 'Submit 15-Question Mixed Challenge?' : 'Unanswered Questions — Certificate Locked!',
+          message: isMixedChallenge
+            ? `You still have ${unansweredCount} unanswered question(s) (0 marks each). Answer all 15 questions for your best Progress Marks & Thinking Ability score, or submit your challenge now?`
+            : `You have ${unansweredCount} skipped/unanswered question(s). Remember: every question must be correct (100%) in a subject quiz to get a certificate! Submit anyway?`,
+          confirmText: isMixedChallenge ? 'Submit Whole Challenge' : 'Submit Quiz Anyway',
           onConfirm: finalizeQuizSubmission
         });
       } else {
@@ -979,6 +1286,7 @@
     cleanupActiveQuizSession,
     renderClassSelectionView,
     renderSubjectSelectionView,
+    renderQuestionChallengeSetupView,
     renderChapterSelectionView,
     renderQuizInstructionsView,
     renderQuizInterfaceView

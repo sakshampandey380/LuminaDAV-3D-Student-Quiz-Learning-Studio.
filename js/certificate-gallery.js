@@ -7,11 +7,12 @@
 
   function buildCertificateGridCard(cert) {
     const formattedDate = Lumina.formatCertificateDate(cert.completionDate);
+    const isMixed = cert.certType === 'mixed-challenge';
     return `
       <article class="glass-card tilt-3d cert-gallery-card">
         <div class="cert-thumb-wrap cert-view-btn" data-cert-id="${escapeAttr(cert.certificateId)}" role="button" tabindex="0" aria-label="Preview certificate ${escapeAttr(cert.quizTitle)}">
           <canvas class="qwise-cert-canvas" data-cert-id="${escapeAttr(cert.certificateId)}" width="1024" height="764"></canvas>
-          <span class="cert-thumb-badge">${cert.percentage}%</span>
+          <span class="cert-thumb-badge">${isMixed ? `${cert.score}/${cert.totalQuestions} • ${cert.percentage}%` : '100% ★'}</span>
         </div>
 
         <div style="display:flex; flex-direction:column; gap:6px; flex:1;">
@@ -23,6 +24,12 @@
           <h3 style="font-family:var(--font-display); font-size:1.08rem; font-weight:800; line-height:1.25;">
             ${escapeHtml(cert.quizTitle)}
           </h3>
+
+          ${isMixed && cert.thinkingShortLabel ? `
+            <div style="font-size:0.75rem; color:var(--color-mint); font-weight:700;">
+              🧠 ${escapeHtml(cert.thinkingShortLabel)} (${cert.thinkingScorePct || cert.percentage}%) • ${escapeHtml(cert.progressGrowthLabel || `${cert.percentage}% Rate`)}
+            </div>
+          ` : ''}
 
           <div style="font-size:0.8rem; color:var(--text-secondary);">
             Awarded to <strong>${escapeHtml(cert.studentName)}</strong> • ${escapeHtml(formattedDate)}
@@ -59,13 +66,16 @@
             <div style="display:flex; align-items:center; gap:var(--space-4); flex-wrap:wrap;">
               <img src="./assets/images/certificate-template.jpg" alt="Qwise Certificate Template Preview" style="width:154px; aspect-ratio:1024/764; object-fit:cover; border-radius:14px; border:1.5px solid var(--border-glass-bright);" />
               <div>
-                <strong style="display:block; font-family:var(--font-display); font-size:1.12rem; margin-bottom:4px;">Complete Any Quiz to Earn Your First Personalized Certificate!</strong>
+                <strong style="display:block; font-family:var(--font-display); font-size:1.12rem; margin-bottom:4px;">Score 100% in Any Quiz or Complete the 15-Q Question Challenge!</strong>
                 <p style="font-size:0.86rem; color:var(--text-muted); max-width:540px;">
-                  Every submitted quiz automatically issues a high-resolution cosmic Certificate of Achievement displaying your registered name, score, date, and unique ID.
+                  Answer every question correctly (100%) in a subject quiz to unlock a Mastery Certificate, or complete the 15-Question Mixed Subject Challenge (3–4 subjects) to earn a Certificate with your Progress Rate &amp; Thinking Ability!
                 </p>
               </div>
             </div>
-            <button type="button" class="btn-3d btn-sm" data-nav="subjects">Take a Quiz Now →</button>
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              <button type="button" class="btn-3d btn-sm" data-nav="subjects">Subject Quizzes →</button>
+              <button type="button" class="btn-3d btn-3d--mint btn-sm" data-nav="challenge">⚡ 15-Q Challenge →</button>
+            </div>
           </div>
         ` : `
           <div class="grid-3">

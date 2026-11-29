@@ -95,4 +95,116 @@
       message: ''
     };
   };
+
+  /**
+   * Selects 15 mixed class-wise questions strictly from the student's class
+   * across 3 or 4 user-selected subjects, balanced across easy/difficult/hard tiers.
+   */
+  Lumina.getMixedChallengeQuestions = function getMixedChallengeQuestions({
+    studentClass,
+    subjects = [],
+    questionCount = 15
+  }) {
+    const bank = Lumina.questionBank || FALLBACK_BANK;
+    const cls = Number(studentClass);
+    const totalNeeded = Number(questionCount) || 15;
+
+    const cleanSubjects = Array.from(
+      new Set(
+        (Array.isArray(subjects) ? subjects : [])
+          .map((s) => String(s || '').trim())
+          .filter(Boolean)
+      )
+    );
+
+    if (cleanSubjects.length < 3 || cleanSubjects.length > 4) {
+      return {
+        ok: false,
+        questions: [],
+        message: 'Please select 3 or 4 subjects from your class to launch the 15-Question Mixed Challenge.'
+      };
+    }
+
+    // Strict class-wise pool per selected subject
+    const subjectPools = cleanSubjects.map((subjName) => {
+      const matches = bank.filter(
+        (q) => q.class === cls && q.subject.toLowerCase() === subjName.toLowerCase()
+      );
+      const dedup = [];
+      const seen = new Set();
+      for (const q of matches) {
+        if (!seen.has(q.id)) {
+          seen.add(q.id);
+          dedup.push(q);
+        }
+      }
+      return { subject: subjName, pool: dedup };
+    });
+
+    const baseQuota = Math.floor(totalNeeded / cleanSubjects.length);
+    let remainder = totalNeeded % cleanSubjects.length;
+
+    const selectedItems = [];
+    const usedIds = new Set();
+
+    for (const entry of subjectPools) {
+      const quota = baseQuota + (remainder > 0 ? 1 : 0);
+      if (remainder > 0) remainder -= 1;
+
+      if (entry.pool.length < quota) {
+        return {
+          ok: false,
+          questions: [],
+          message: `Class ${cls} ${entry.subject} currently has ${entry.pool.length} questions (needs ${quota}). Please pick another subject.`
+        };
+      }
+
+      // Pick balanced questions across easy, difficult, and hard to evaluate Thinking Ability fairly
+      const byDiff = {
+        easy: fisherYatesShuffle(entry.pool.filter((q) => q.difficulty === 'easy')),
+        difficult: fisherYatesShuffle(entry.pool.filter((q) => q.difficulty === 'difficult')),
+        hard: fisherYatesShuffle(entry.pool.filter((q) => q.difficulty === 'hard'))
+      };
+
+      const pickedForSubj = [];
+      const diffCycle = ['easy', 'difficult', 'hard'];
+      let cursor = 0;
+      while (pickedForSubj.length < quota && cursor < 50) {
+        const tier = diffCycle[cursor % 3];
+        const candidate = byDiff[tier].pop();
+        if (candidate && !usedIds.has(candidate.id)) {
+          usedIds.add(candidate.id);
+          pickedForSubj.push(candidate);
+        }
+        cursor++;
+      }
+
+      if (pickedForSubj.length < quota) {
+        for (const fallbackQ of fisherYatesShuffle(entry.pool)) {
+          if (pickedForSubj.length >= quota) break;
+          if (!usedIds.has(fallbackQ.id)) {
+            usedIds.add(fallbackQ.id);
+            pickedForSubj.push(fallbackQ);
+          }
+        }
+      }
+
+      selectedItems.push(...pickedForSubj);
+    }
+
+    const mixedQuestions = fisherYatesShuffle(selectedItems).map((q, idx) => ({
+      ...q,
+      number: idx + 1,
+      correctIndex: q.answer
+    }));
+
+    return {
+      ok: true,
+      studentClass: cls,
+      selectedSubjects: cleanSubjects,
+      requestedCount: totalNeeded,
+      questions: mixedQuestions,
+      message: ''
+    };
+  };
 })((window.Lumina = window.Lumina || {}));

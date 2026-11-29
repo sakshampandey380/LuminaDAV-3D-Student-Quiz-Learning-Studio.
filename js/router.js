@@ -14,6 +14,7 @@
     dashboard: 'Student Dashboard • Qwise 3D',
     classes: 'Select Class (2–12) • Qwise 3D',
     subjects: 'Select Subject • Qwise 3D',
+    challenge: '15-Question Mixed Subject Challenge • Qwise 3D',
     chapters: 'Select Chapter • Qwise 3D',
     instructions: 'Quiz Setup • Qwise 3D',
     quiz: 'Live 3D Quiz • Qwise 3D',

@@ -132,6 +132,9 @@
                 <span>Start Quick Quiz</span>
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
               </button>
+              <button type="button" class="btn-3d btn-3d--mint" data-nav="challenge">
+                <span>⚡ 15-Q Question Challenge</span>
+              </button>
               <button type="button" class="btn-glass" data-nav="certificates">My Certificates (${progress.totalCertificates || 0})</button>
               <button type="button" class="btn-glass" data-nav="classes">Change Class (2–12)</button>
             </div>
@@ -140,6 +143,25 @@
           <div class="glass-card id-stage-card">
             ${Lumina.buildHangingIdCardMarkup(acc, progress)}
           </div>
+        </div>
+
+        <!-- Dedicated 15-Question Multi-Subject Mixed Challenge Callout -->
+        <div class="glass-card tilt-3d section-block" style="border:1.5px solid rgba(52, 211, 153, 0.5); background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(59, 130, 246, 0.16), rgba(168, 85, 247, 0.16)), var(--surface-glass-strong); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--space-4);">
+          <div style="max-width:680px;">
+            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+              <span class="pill-badge pill-badge--streak">⚡ New • Class ${selectedClass} Question Challenge</span>
+              <span class="pill-badge pill-badge--glow">🏅 Awards Progress &amp; Thinking Ability Certificate</span>
+            </div>
+            <h2 style="font-family:var(--font-display); font-size:clamp(1.3rem, 2.4vw, 1.65rem); font-weight:800; margin-bottom:6px;">
+              15-Question Multi-Subject Mixed Challenge
+            </h2>
+            <p style="color:var(--text-secondary); font-size:0.9rem;">
+              Select any <strong>3 or 4 subjects</strong> from your <strong>Class ${selectedClass}</strong> syllabus to tackle <strong>15 mixed class-wise questions</strong> and unlock an official cosmic certificate showcasing your <strong>Progress Marks</strong>, <strong>Progress Rate</strong>, and <strong>Thinking Ability</strong>!
+            </p>
+          </div>
+          <button type="button" class="btn-3d btn-3d--mint btn-lg" data-nav="challenge">
+            <span>Choose 3–4 Subjects &amp; Start →</span>
+          </button>
         </div>
 
         <div class="grid-2 section-block">

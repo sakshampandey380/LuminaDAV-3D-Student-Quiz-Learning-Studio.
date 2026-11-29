@@ -332,8 +332,102 @@
   }
 
   /**
+   * Computes cognitive / thinking ability & per-subject mastery breakdown from quiz items.
+   */
+  function evaluateThinkingAndSubjectBreakdown(items = [], selectedSubjects = [], timeTakenSec = 0) {
+    const tiers = {
+      easy: { total: 0, correct: 0, weight: 1.0, label: 'Foundational Recall' },
+      difficult: { total: 0, correct: 0, weight: 1.3, label: 'Analytical Application' },
+      hard: { total: 0, correct: 0, weight: 1.6, label: 'Critical & Creative Thinking' }
+    };
+
+    const subjectMap = new Map();
+    (Array.isArray(selectedSubjects) ? selectedSubjects : []).forEach((s) => {
+      if (s) subjectMap.set(s, { subject: s, correct: 0, total: 0, percentage: 0 });
+    });
+
+    items.forEach((it) => {
+      const diffKey = String(it.difficulty || 'easy').toLowerCase();
+      const bucket = tiers[diffKey] || tiers.easy;
+      bucket.total += 1;
+      const isRight = it.selectedIndex !== null && it.selectedIndex !== undefined && it.selectedIndex === it.correctIndex;
+      if (isRight) bucket.correct += 1;
+
+      const subjName = it.subject || 'General';
+      if (!subjectMap.has(subjName)) {
+        subjectMap.set(subjName, { subject: subjName, correct: 0, total: 0, percentage: 0 });
+      }
+      const sEntry = subjectMap.get(subjName);
+      sEntry.total += 1;
+      if (isRight) sEntry.correct += 1;
+    });
+
+    let weightedEarned = 0;
+    let weightedMax = 0;
+    Object.values(tiers).forEach((t) => {
+      weightedEarned += t.correct * t.weight;
+      weightedMax += t.total * t.weight;
+    });
+
+    const thinkingScorePct = weightedMax > 0 ? Math.round((weightedEarned / weightedMax) * 100) : 0;
+    const avgSecPerQ = items.length > 0 ? Math.round(timeTakenSec / items.length) : 0;
+
+    let level = 'Emerging Foundational Thinker';
+    let shortLabel = 'Emerging Curious Thinker';
+    let summary = 'Building core subject recall step by step; reviewing missed multi-subject concepts will strengthen analytical confidence.';
+
+    if (thinkingScorePct >= 90) {
+      level = 'Exceptional Critical & Analytical Thinker';
+      shortLabel = 'Exceptional Critical Thinker';
+      summary = 'Demonstrates outstanding higher-order problem solving, rapid conceptual synthesis, and cross-subject precision.';
+    } else if (thinkingScorePct >= 75) {
+      level = 'Sharp Logical & Strategic Thinker';
+      shortLabel = 'Sharp Logical Thinker';
+      summary = 'Shows strong analytical reasoning across multiple subjects with solid command of complex concepts.';
+    } else if (thinkingScorePct >= 55) {
+      level = 'Developing Conceptual & Practical Thinker';
+      shortLabel = 'Developing Conceptual Thinker';
+      summary = 'Displays steady logical understanding of core concepts; practicing harder application problems will elevate critical mastery.';
+    }
+
+    const subjectBreakdown = Array.from(subjectMap.values())
+      .filter((s) => s.total > 0)
+      .map((s) => ({
+        ...s,
+        percentage: Math.round((s.correct / s.total) * 100)
+      }));
+
+    return {
+      thinkingScorePct,
+      level,
+      shortLabel,
+      summary,
+      avgSecPerQ,
+      tiers: {
+        easy: {
+          correct: tiers.easy.correct,
+          total: tiers.easy.total,
+          pct: tiers.easy.total > 0 ? Math.round((tiers.easy.correct / tiers.easy.total) * 100) : 0
+        },
+        difficult: {
+          correct: tiers.difficult.correct,
+          total: tiers.difficult.total,
+          pct: tiers.difficult.total > 0 ? Math.round((tiers.difficult.correct / tiers.difficult.total) * 100) : 0
+        },
+        hard: {
+          correct: tiers.hard.correct,
+          total: tiers.hard.total,
+          pct: tiers.hard.total > 0 ? Math.round((tiers.hard.correct / tiers.hard.total) * 100) : 0
+        }
+      },
+      subjectBreakdown
+    };
+  }
+
+  /**
    * Dynamic Quiz Scoring (1 point per correct answer, 0 for incorrect/skipped)
    * Percentage = (score / totalQuestions) * 100
+   * Also computes Progress Rate (historical delta) and Thinking Ability metrics.
    */
   function saveQuizAttempt(studentId, attemptPayload) {
     const store = readStore();
@@ -345,6 +439,9 @@
     const data = store.studentData[studentId];
     const todayKey = formatLocalDateKey(new Date());
 
+    const mode = attemptPayload.mode === 'mixed-challenge' ? 'mixed-challenge' : 'standard';
+    const selectedSubjects = Array.isArray(attemptPayload.selectedSubjects) ? attemptPayload.selectedSubjects : [];
+
     const totalQuestions = Math.max(1, Number(attemptPayload.totalQuestions) || 5);
     const correctCount = Math.max(0, Number(attemptPayload.correctCount) || 0);
     const wrongCount = Math.max(0, Number(attemptPayload.wrongCount) || 0);
@@ -354,15 +451,53 @@
     const score = correctCount;
     const maxScore = totalQuestions;
     const percentage = Math.round((score / totalQuestions) * 100);
+    const allCorrect = correctCount === totalQuestions && totalQuestions > 0;
     const answeredCount = correctCount + wrongCount;
     const accuracy = answeredCount > 0 ? Math.round((correctCount / answeredCount) * 100) : 0;
 
+    // Historical Progress Rate calculation against student's prior attempts
+    const priorAttempts = Array.isArray(data.attempts) ? data.attempts : [];
+    const priorSameMode = mode === 'mixed-challenge'
+      ? priorAttempts.filter((a) => a.mode === 'mixed-challenge')
+      : priorAttempts;
+    const baselinePool = priorSameMode.length > 0 ? priorSameMode : priorAttempts;
+    const priorAvgPct = baselinePool.length > 0
+      ? Math.round(baselinePool.reduce((sum, a) => sum + (Number(a.percentage) || 0), 0) / baselinePool.length)
+      : null;
+    const progressDelta = priorAvgPct !== null ? percentage - priorAvgPct : null;
+
+    let progressGrowthLabel = `Baseline Set (${percentage}% Rate)`;
+    let progressSummary = percentage >= 80
+      ? `Strong Opening Progress (${percentage}% Mastery)`
+      : percentage >= 50
+      ? `Steady Baseline Progress (${percentage}% Mastery)`
+      : `Foundational Start (${percentage}% Mastery)`;
+
+    if (progressDelta !== null) {
+      if (progressDelta > 0) {
+        progressGrowthLabel = `+${progressDelta}% Improved (vs ${priorAvgPct}% Prior Avg)`;
+        progressSummary = `Upward Progress Trajectory (+${progressDelta}% Growth over prior ${priorAvgPct}% average)`;
+      } else if (progressDelta === 0) {
+        progressGrowthLabel = `Consistent ${percentage}% Progress Rate`;
+        progressSummary = `Consistent Academic Pace (Matched prior ${priorAvgPct}% average)`;
+      } else {
+        progressGrowthLabel = `${progressDelta}% vs ${priorAvgPct}% Prior Avg (${percentage}% Rate)`;
+        progressSummary = `Active Consolidation (${percentage}% achieved vs ${priorAvgPct}% prior average)`;
+      }
+    }
+
+    const items = Array.isArray(attemptPayload.items) ? attemptPayload.items : [];
+    const timeTakenSec = Number(attemptPayload.timeTakenSec) || 0;
+    const cognitive = evaluateThinkingAndSubjectBreakdown(items, selectedSubjects, timeTakenSec);
+
     const diffNorm = String(attemptPayload.difficulty || 'easy').toLowerCase();
-    const diffMultiplier = diffNorm === 'hard' ? 1.35 : diffNorm === 'difficult' ? 1.15 : 1;
-    const earnedXp = Math.round((25 + correctCount * 15 + (percentage === 100 ? 35 : 0)) * diffMultiplier);
+    const diffMultiplier = mode === 'mixed-challenge' ? 1.4 : diffNorm === 'hard' ? 1.35 : diffNorm === 'difficult' ? 1.15 : 1;
+    const earnedXp = Math.round((25 + correctCount * 15 + (allCorrect ? 40 : 0)) * diffMultiplier);
 
     const record = {
       attemptId: `att_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+      mode,
+      selectedSubjects,
       quizTitle: attemptPayload.quizTitle,
       classNum: Number(attemptPayload.classNum),
       subjectId: attemptPayload.subjectId,
@@ -374,27 +509,41 @@
       correctCount,
       wrongCount,
       skippedCount,
+      allCorrect,
       score,
       maxScore,
       percentage,
       accuracy,
+      priorAvgPct,
+      progressDelta,
+      progressRatePct: percentage,
+      progressGrowthLabel,
+      progressSummary,
+      thinkingScorePct: cognitive.thinkingScorePct,
+      thinkingLevel: cognitive.level,
+      thinkingShortLabel: cognitive.shortLabel,
+      thinkingSummary: cognitive.summary,
+      thinkingTiers: cognitive.tiers,
+      subjectBreakdown: cognitive.subjectBreakdown,
       earnedXp,
-      timeTakenSec: Number(attemptPayload.timeTakenSec) || 0,
-      status: percentage >= 80 ? 'Excellent' : percentage >= 50 ? 'Completed' : 'Needs Practice',
+      timeTakenSec,
+      status: percentage === 100 ? 'Perfect 100%' : percentage >= 80 ? 'Excellent' : percentage >= 50 ? 'Completed' : 'Needs Practice',
       completedAt: new Date().toISOString(),
       dateKey: todayKey,
-      items: Array.isArray(attemptPayload.items) ? attemptPayload.items : []
+      items
     };
 
-    data.attempts = [record, ...(Array.isArray(data.attempts) ? data.attempts : [])];
+    data.attempts = [record, ...priorAttempts];
     data.xp = (Number(data.xp) || 0) + earnedXp;
     data.streak = updateDailyStreak(data.streak || {}, todayKey);
-    data.lastVisited = {
-      classNum: record.classNum,
-      subjectId: record.subjectId,
-      chapterId: record.chapterId,
-      updatedAt: record.completedAt
-    };
+    if (mode !== 'mixed-challenge') {
+      data.lastVisited = {
+        classNum: record.classNum,
+        subjectId: record.subjectId,
+        chapterId: record.chapterId,
+        updatedAt: record.completedAt
+      };
+    }
 
     writeStore(store);
     return record;
@@ -441,18 +590,28 @@
     const certificateId = generateUniqueCertificateId(store);
     const certRecord = {
       certificateId,
+      certType: certPayload.certType === 'mixed-challenge' ? 'mixed-challenge' : 'all-correct',
       attemptId: certPayload.attemptId || '',
       studentId,
       studentName: String(certPayload.studentName || '').trim(),
       studentClass: Number(certPayload.studentClass) || 6,
       subject: String(certPayload.subject || 'General').trim(),
+      selectedSubjects: Array.isArray(certPayload.selectedSubjects) ? certPayload.selectedSubjects : [],
       chapter: String(certPayload.chapter || '').trim(),
       quizTitle: String(certPayload.quizTitle || 'Academic Quiz Challenge').trim(),
-      achievementTitle: String(certPayload.achievementTitle || 'Quiz Completion Award').trim(),
+      achievementTitle: String(certPayload.achievementTitle || 'Quiz Mastery Award').trim(),
       difficulty: String(certPayload.difficulty || 'easy'),
       score: Number(certPayload.score) || 0,
       totalQuestions: Number(certPayload.totalQuestions) || 5,
       percentage: Number(certPayload.percentage) || 0,
+      progressRatePct: Number(certPayload.progressRatePct ?? certPayload.percentage) || 0,
+      progressGrowthLabel: String(certPayload.progressGrowthLabel || ''),
+      progressSummary: String(certPayload.progressSummary || ''),
+      thinkingScorePct: Number(certPayload.thinkingScorePct) || 0,
+      thinkingLevel: String(certPayload.thinkingLevel || ''),
+      thinkingShortLabel: String(certPayload.thinkingShortLabel || ''),
+      thinkingSummary: String(certPayload.thinkingSummary || ''),
+      subjectBreakdown: Array.isArray(certPayload.subjectBreakdown) ? certPayload.subjectBreakdown : [],
       completionDate: certPayload.completionDate || formatLocalDateKey(new Date()),
       issuedAt: new Date().toISOString(),
       certificateStatus: 'earned'

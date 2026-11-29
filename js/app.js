@@ -167,6 +167,7 @@
         dashboard: 'dashboard',
         classes: 'classes',
         subjects: 'subjects',
+        challenge: 'challenge',
         chapters: 'subjects',
         instructions: 'subjects',
         quiz: 'subjects',
@@ -225,6 +226,9 @@
           break;
         case 'subjects':
           Lumina.renderSubjectSelectionView(this.stageEl, ctx, params);
+          break;
+        case 'challenge':
+          Lumina.renderQuestionChallengeSetupView(this.stageEl, ctx, params);
           break;
         case 'chapters':
           Lumina.renderChapterSelectionView(this.stageEl, ctx, params);

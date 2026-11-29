@@ -217,7 +217,7 @@
               </div>
               <div style="display:flex; gap:8px;">
                 <button type="button" class="btn-glass btn-sm hist-review-btn" data-attempt="${att.attemptId}">Review</button>
-                <button type="button" class="btn-3d btn-sm hist-retry-btn" data-class="${att.classNum}" data-subject="${att.subjectId}" data-chapter="${att.chapterId}">Retry</button>
+                <button type="button" class="btn-3d btn-sm hist-retry-btn" data-mode="${att.mode || 'standard'}" data-class="${att.classNum}" data-subject="${att.subjectId}" data-chapter="${att.chapterId}">Retry</button>
               </div>
             </div>
           </article>
@@ -228,13 +228,17 @@
         btn.addEventListener('click', () => ctx.navigate('review', { attempt: btn.dataset.attempt }));
       });
       listEl.querySelectorAll('.hist-retry-btn').forEach((btn) => {
-        btn.addEventListener('click', () =>
-          ctx.navigate('instructions', {
-            class: btn.dataset.class,
-            subject: btn.dataset.subject,
-            chapter: btn.dataset.chapter
-          })
-        );
+        btn.addEventListener('click', () => {
+          if (btn.dataset.mode === 'mixed-challenge') {
+            ctx.navigate('challenge', { class: btn.dataset.class });
+          } else {
+            ctx.navigate('instructions', {
+              class: btn.dataset.class,
+              subject: btn.dataset.subject,
+              chapter: btn.dataset.chapter
+            });
+          }
+        });
       });
     }
 
