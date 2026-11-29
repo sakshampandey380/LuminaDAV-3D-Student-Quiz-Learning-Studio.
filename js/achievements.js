@@ -208,7 +208,7 @@
                     <div>
                       <div class="id-barcode" aria-hidden="true"></div>
                       <div style="text-align:center; font-family:var(--font-mono); font-size:0.66rem; color:#94a3b8; margin-top:6px;">
-                        ${escapeHtml(account.cardCode)} • LUMINA-3D
+                        ${escapeHtml(account.cardCode)} • QWISE-3D
                       </div>
                     </div>
                   </div>
@@ -552,7 +552,7 @@
               <div class="form-group" style="margin-bottom:0;">
                 <label class="form-label" for="set-qcount">Default Questions Per Quiz</label>
                 <select class="select-3d" id="set-qcount">
-                  ${[5, 6].map((n) => `<option value="${n}" ${Number(settings.defaultQuestionCount) === n ? 'selected' : ''}>${n} Questions per Quiz</option>`).join('')}
+                  ${[5, 6, 10, 15].map((n) => `<option value="${n}" ${Number(settings.defaultQuestionCount) === n ? 'selected' : ''}>${n} Questions per Quiz</option>`).join('')}
                 </select>
               </div>
             </div>

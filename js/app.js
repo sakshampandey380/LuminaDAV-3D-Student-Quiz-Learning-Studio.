@@ -1,5 +1,5 @@
 /**
- * LuminaDAV 3D — Main Application Orchestrator
+ * Qwise 3D — Main Application Orchestrator
  * Runs identically when double-clicked locally (file://) OR hosted live on Vercel (https://).
  */
 (function (Lumina) {
@@ -173,6 +173,7 @@
         results: 'history',
         review: 'history',
         history: 'history',
+        certificates: 'certificates',
         achievements: 'achievements',
         profile: 'profile',
         settings: 'settings'
@@ -242,6 +243,9 @@
           break;
         case 'history':
           Lumina.renderHistoryView(this.stageEl, ctx);
+          break;
+        case 'certificates':
+          Lumina.renderCertificatesGalleryView(this.stageEl, ctx);
           break;
         case 'achievements':
           Lumina.renderAchievementsView(this.stageEl, ctx);
@@ -429,6 +433,7 @@
         } else if (e.key === 'Escape') {
           closeSearch();
           document.getElementById('confirm-modal')?.setAttribute('hidden', '');
+          document.getElementById('cert-viewer-modal')?.setAttribute('hidden', '');
         }
       });
     }

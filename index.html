@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="LuminaDAV 3D — Interactive 3D Student Quiz & Learning Platform for Classes 2 to 12 based on the DAV School Syllabus framework." />
-  <title>LuminaDAV 3D • Student Quiz & Learning Studio</title>
+  <meta name="description" content="Qwise 3D — Interactive 3D Student Quiz, 1,200-Question Academic Bank & Personalized Certificate Platform for Classes 2 to 12." />
+  <title>Qwise 3D • Student Quiz & Learning Studio</title>
 
   <link rel="icon" type="image/svg+xml" href="./assets/icons/logo.svg" />
 
@@ -46,9 +46,9 @@
     <aside class="app-sidebar" aria-label="Primary Navigation">
       <div>
         <div class="brand-lockup" data-nav="dashboard">
-          <img src="./assets/icons/logo.svg" alt="LuminaDAV Logo" class="brand-logo" />
+          <img src="./assets/icons/logo.svg" alt="Qwise Logo" class="brand-logo" />
           <div>
-            <div class="brand-title">Lumina<span>DAV</span></div>
+            <div class="brand-title">Qwise<span>3D</span></div>
             <span class="brand-subtitle">3D Learning Studio</span>
           </div>
         </div>
@@ -67,6 +67,11 @@
           <button type="button" class="sidebar-nav-btn" data-nav="subjects" data-nav-item="subjects">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
             <span>Subjects & Quizzes</span>
+          </button>
+
+          <button type="button" class="sidebar-nav-btn" data-nav="certificates" data-nav-item="certificates">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 10h8"/><path d="M10 14h4"/><circle cx="17" cy="18" r="3"/><path d="m15.5 20.5-1 2.5 2.5-1 2.5 1-1-2.5"/></svg>
+            <span>My Certificates</span>
           </button>
 
           <button type="button" class="sidebar-nav-btn" data-nav="history" data-nav-item="history">
@@ -97,9 +102,9 @@
     <!-- Top Header Bar -->
     <header class="app-topbar">
       <div class="brand-lockup" id="brand-home-trigger">
-        <img src="./assets/icons/logo.svg" alt="LuminaDAV Logo" class="brand-logo" />
+        <img src="./assets/icons/logo.svg" alt="Qwise Logo" class="brand-logo" />
         <div>
-          <div class="brand-title">Lumina<span>DAV</span></div>
+          <div class="brand-title">Qwise<span>3D</span></div>
           <span class="brand-subtitle">Classes 2–12 Quiz Studio</span>
         </div>
       </div>
@@ -119,7 +124,7 @@
       <noscript>
         <div class="glass-card">
           <h1>JavaScript Required</h1>
-          <p>Please enable JavaScript to run the LuminaDAV 3D Student Quiz Platform.</p>
+          <p>Please enable JavaScript to run the Qwise 3D Student Quiz Platform.</p>
         </div>
       </noscript>
     </main>
@@ -134,13 +139,13 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
         <span>Learn</span>
       </button>
+      <button type="button" class="mobile-nav-item" data-nav="certificates" data-nav-item="certificates">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="2"/><circle cx="17" cy="18" r="3"/></svg>
+        <span>Certs</span>
+      </button>
       <button type="button" class="mobile-nav-item" data-nav="history" data-nav-item="history">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
         <span>Progress</span>
-      </button>
-      <button type="button" class="mobile-nav-item" data-nav="achievements" data-nav-item="achievements">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
-        <span>Badges</span>
       </button>
       <button type="button" class="mobile-nav-item" data-nav="settings" data-nav-item="settings">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"/></svg>
@@ -173,12 +178,23 @@
     </div>
   </div>
 
-  <!-- Modular ES6+ Scripts (Works directly via file:// double-click AND on Vercel https://) -->
-  <script defer src="./js/data/syllabus.js"></script>
+  <!-- ES Module Question Bank Import (Used automatically over https:// on Vercel & localhost) -->
+  <script type="module">
+    import { questionBank } from './js/data/questions.js';
+    window.Lumina = window.Lumina || {};
+    window.Lumina.questionBank = questionBank;
+  </script>
+
+  <!-- Modular ES6+ Application Scripts (Works via direct file:// double-click AND on Vercel https://) -->
+  <script defer src="./js/data/certificate-template-data.js"></script>
   <script defer src="./data/questions.js"></script>
+  <script defer src="./js/data/syllabus.js"></script>
   <script defer src="./js/storage.js"></script>
   <script defer src="./js/router.js"></script>
   <script defer src="./js/auth.js"></script>
+  <script defer src="./js/certificate.js"></script>
+  <script defer src="./js/certificate-generator.js"></script>
+  <script defer src="./js/certificate-gallery.js"></script>
   <script defer src="./js/achievements.js"></script>
   <script defer src="./js/dashboard.js"></script>
   <script defer src="./js/quiz.js"></script>

@@ -1,11 +1,11 @@
 /**
- * Class Selection, Subject Hub, Chapter Orbit, Quiz Instructions & 3D Quiz Engine
- * Includes the Special 3D Page Fold / Clap / Ghost-Trail Transition.
- * Works on direct local file:// opening AND Vercel https:// hosting.
+ * Qwise Class Selection, Subject Hub, Chapter Orbit, Quiz Setup (5/6/10/15 Qs & easy/difficult/hard)
+ * & Live 3D Quiz Engine with Inward Fold / Clap / Ghost-Trail Transition & Automatic Certificate Issuance.
  */
 (function (Lumina) {
   'use strict';
 
+  const ALLOWED_QUIZ_LENGTHS = [5, 6, 10, 15];
   let activeQuizTimerId = null;
   let activeQuizKeyboardHandler = null;
 
@@ -20,6 +20,14 @@
     }
   }
 
+  function formatDiffLabel(diff) {
+    if (!diff || diff === 'all') return 'All Difficulties';
+    return diff.charAt(0).toUpperCase() + diff.slice(1);
+  }
+
+  /* ========================================================================
+     Page 5: Class Selection (Class 2 to Class 12)
+     ======================================================================== */
   function renderClassSelectionView(container, ctx) {
     const state = Lumina.getStudentState(ctx.currentAccount.studentId);
     const currentClass = state.selectedClass;
@@ -29,7 +37,7 @@
         <div class="section-header">
           <div>
             <h1 class="section-title">Select Your Class (Class 2 to Class 12)</h1>
-            <p class="section-subtitle">Explore age-tailored subjects across Primary, Middle, Secondary & Senior Secondary wings</p>
+            <p class="section-subtitle">1,200 unique academic questions across Primary, Middle, Secondary & Senior Secondary wings</p>
           </div>
           <span class="pill-badge pill-badge--glow">Active: Class ${currentClass}</span>
         </div>
@@ -47,12 +55,13 @@
 
                   <div style="display:flex; flex-wrap:wrap; gap:var(--space-3);">
                     ${wing.classes.map((cls) => {
-                      const subjCount = Lumina.getSubjectsForClass(cls).length;
+                      const subjects = Lumina.getSubjectsForClass(cls);
+                      const qTotal = subjects.reduce((s, item) => s + (item.totalQuestions || 0), 0);
                       const isSelected = cls === currentClass;
                       return `
-                        <button type="button" class="${isSelected ? 'btn-3d' : 'btn-glass'} class-select-btn" data-class="${cls}" style="min-width:128px; flex-direction:column; gap:2px; padding:0.75rem 1.15rem;">
+                        <button type="button" class="${isSelected ? 'btn-3d' : 'btn-glass'} class-select-btn" data-class="${cls}" style="min-width:132px; flex-direction:column; gap:2px; padding:0.75rem 1.15rem;">
                           <strong style="font-size:1.05rem;">Class ${cls}</strong>
-                          <small style="font-size:0.72rem; opacity:0.85;">${subjCount} Subjects</small>
+                          <small style="font-size:0.72rem; opacity:0.85;">${subjects.length} Subjects • ${qTotal} Qs</small>
                         </button>
                       `;
                     }).join('')}
@@ -79,6 +88,9 @@
     });
   }
 
+  /* ========================================================================
+     Page 6: Subject Selection Hub
+     ======================================================================== */
   function renderSubjectSelectionView(container, ctx, params = {}) {
     const studentId = ctx.currentAccount.studentId;
     const state = Lumina.getStudentState(studentId);
@@ -115,9 +127,9 @@
         <div class="glass-card section-block" style="background: linear-gradient(135deg, rgba(15, 23, 42, 0.72), rgba(30, 41, 96, 0.68)), url('./assets/images/sky-sanctuary-bg.jpg') center/cover;">
           <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--space-4); margin-bottom:var(--space-4);">
             <div>
-              <span class="pill-badge pill-badge--glow" style="margin-bottom:6px; color:#38bdf8;">Configurable DAV Syllabus Structure</span>
+              <span class="pill-badge pill-badge--glow" style="margin-bottom:6px; color:#38bdf8;">Qwise 1,200-Question Bank</span>
               <h1 style="font-family:var(--font-display); font-size:clamp(1.6rem, 3vw, 2.2rem); font-weight:800; color:#ffffff;">
-                My Subjects (${allSubjects.length}) • Class ${classNum}
+                Class ${classNum} Subjects (${allSubjects.length})
               </h1>
             </div>
             <select id="subj-class-switcher" class="select-3d" style="width:auto; min-height:42px;">
@@ -170,7 +182,7 @@
               <div style="width:52px; height:52px; border-radius:16px; display:flex; align-items:center; justify-content:center; background:${s.gradient}; color:#ffffff; box-shadow:0 10px 22px ${s.glow};">
                 <span style="width:27px; height:27px; display:inline-flex;">${s.icon}</span>
               </div>
-              <span class="pill-badge">${s.avg !== null ? `Avg ${s.avg}%` : 'Ready to Start'}</span>
+              <span class="pill-badge">${s.avg !== null ? `Avg ${s.avg}%` : `${s.totalQuestions} Questions`}</span>
             </div>
             <h2 style="font-family:var(--font-display); font-size:1.35rem; font-weight:800; margin-bottom:4px;">${s.name}</h2>
             <p style="font-size:0.86rem; color:var(--text-secondary);">${s.description}</p>
@@ -178,14 +190,14 @@
 
           <div>
             <div style="display:flex; justify-content:space-between; font-size:0.78rem; font-weight:700; margin-bottom:6px;">
-              <span>${s.doneCount} of ${s.chapterCount} Chapters Explored</span>
+              <span>${s.doneCount} of ${s.chapterCount} Challenge Modes Explored</span>
               <span style="color:${s.color};">${s.pct}%</span>
             </div>
             <div class="progress-track" style="margin-bottom:12px;">
               <div class="progress-fill" style="width:${s.pct}%; --bar-color:${s.gradient}; --bar-glow:${s.glow};"></div>
             </div>
             <div style="display:flex; flex-wrap:wrap; gap:8px;">
-              <span class="pill-badge" style="font-size:0.72rem;">● ${s.chapterCount} Syllabus Units</span>
+              <span class="pill-badge" style="font-size:0.72rem;">● ${s.totalQuestions} Unique Questions</span>
               <span class="pill-badge" style="font-size:0.72rem;">● ${s.attemptsCount} Quiz Attempts</span>
             </div>
           </div>
@@ -221,13 +233,17 @@
     });
   }
 
+  /* ========================================================================
+     Page 7: Chapter & Full-Subject Orbit Selection
+     ======================================================================== */
   function renderChapterSelectionView(container, ctx, params = {}) {
     const studentId = ctx.currentAccount.studentId;
     const state = Lumina.getStudentState(studentId);
     const classNum = params.class ? Math.min(12, Math.max(2, Number(params.class))) : state.selectedClass;
     const classSubjects = Lumina.getSubjectsForClass(classNum);
-    const subjectId = classSubjects.some((s) => s.id === params.subject)
-      ? params.subject
+    const requestedSubjId = Lumina.subjectNameToId(params.subject);
+    const subjectId = classSubjects.some((s) => s.id === requestedSubjId)
+      ? requestedSubjId
       : classSubjects[0].id;
     const subject = Lumina.getSubjectMeta(subjectId);
     const chapters = Lumina.getChaptersForClassSubject(classNum, subjectId);
@@ -251,8 +267,8 @@
             </div>
             <div>
               <span class="pill-badge pill-badge--glow" style="margin-bottom:4px;">Class ${classNum} • Chapter Orbit</span>
-              <h1 style="font-family:var(--font-display); font-size:clamp(1.5rem, 2.8vw, 2rem); font-weight:800;">${subject.name} Chapters</h1>
-              <p style="font-size:0.88rem; color:var(--text-muted);">${Lumina.QUESTION_SOURCE_LABEL}</p>
+              <h1 style="font-family:var(--font-display); font-size:clamp(1.5rem, 2.8vw, 2rem); font-weight:800;">${subject.name} Quizzes</h1>
+              <p style="font-size:0.86rem; color:var(--text-muted);">${Lumina.QUESTION_SOURCE_LABEL}</p>
             </div>
           </div>
           <img src="./assets/images/space-planet-journey.jpg" alt="Planetary Chapter Progression" style="width:150px; height:88px; object-fit:cover; border-radius:16px; border:1px solid var(--border-glass-bright);" />
@@ -276,7 +292,7 @@
                         ${'★'.repeat(stars)}<span style="opacity:0.3;">${'★'.repeat(3 - stars)}</span>
                       </div>
                       <span class="pill-badge" style="margin-top:4px;">
-                        ${bestScore !== null ? `Best: ${bestScore}%` : 'New Orbit'}
+                        ${bestScore !== null ? `Best: ${bestScore}%` : ch.chapterFilter === 'all' ? 'Full Pool' : 'Topic Unit'}
                       </span>
                     </div>
                   </div>
@@ -291,7 +307,7 @@
                 </div>
 
                 <button type="button" class="btn-3d chapter-launch-btn" data-chapter="${ch.id}" style="width:100%; background:${subject.gradient};">
-                  Enter Quiz Briefing →
+                  Configure Quiz →
                 </button>
               </article>
             `;
@@ -315,42 +331,61 @@
     });
   }
 
+  /* ========================================================================
+     Page 8: Quiz Setup Interface (Difficulty: easy/difficult/hard & Length: 5/6/10/15)
+     ======================================================================== */
   function renderQuizInstructionsView(container, ctx, params = {}) {
     const studentId = ctx.currentAccount.studentId;
     const state = Lumina.getStudentState(studentId);
     const classNum = params.class ? Math.min(12, Math.max(2, Number(params.class))) : state.selectedClass;
     const classSubjects = Lumina.getSubjectsForClass(classNum);
-    const subjectId = classSubjects.some((s) => s.id === params.subject) ? params.subject : classSubjects[0].id;
+    const requestedSubjId = Lumina.subjectNameToId(params.subject);
+    const subjectId = classSubjects.some((s) => s.id === requestedSubjId) ? requestedSubjId : classSubjects[0].id;
     const subject = Lumina.getSubjectMeta(subjectId);
-    const chapter = Lumina.getChapterById(classNum, subjectId, params.chapter);
+    const chapters = Lumina.getChaptersForClassSubject(classNum, subjectId);
+    let chapter = Lumina.getChapterById(classNum, subjectId, params.chapter);
 
-    let chosenDifficulty = params.difficulty || 'Mixed';
-    const chosenCount = Number(state.settings.defaultQuestionCount) || 5;
+    const rawDiffParam = String(params.difficulty || 'easy').toLowerCase();
+    let chosenDifficulty = ['easy', 'difficult', 'hard', 'all'].includes(rawDiffParam) ? rawDiffParam : 'easy';
+
+    const savedDefaultCount = Number(state.settings.defaultQuestionCount) || 5;
+    let chosenCount = ALLOWED_QUIZ_LENGTHS.includes(Number(params.count))
+      ? Number(params.count)
+      : ALLOWED_QUIZ_LENGTHS.includes(savedDefaultCount)
+      ? savedDefaultCount
+      : 5;
+
     let timerOn = Boolean(state.settings.timerEnabled);
 
     container.innerHTML = `
       <section class="stage-view stage-enter-3d">
-        <div class="glass-card" style="max-width:860px; margin:0 auto; padding:var(--space-6);">
+        <div class="glass-card" style="max-width:900px; margin:0 auto; padding:var(--space-6);">
           <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:var(--space-4);">
-            <span class="pill-badge pill-badge--glow">Class ${classNum} • ${subject.name}</span>
-            <button type="button" class="btn-glass btn-sm" id="btn-back-chapters">← Back to Chapters</button>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <span class="pill-badge pill-badge--glow">Class ${classNum} • ${subject.name}</span>
+              <span class="pill-badge pill-badge--streak">🏅 Certificate Eligible</span>
+            </div>
+            <button type="button" class="btn-glass btn-sm" id="btn-back-chapters">← Back to Units</button>
           </div>
 
-          <h1 style="font-family:var(--font-display); font-size:clamp(1.6rem, 3vw, 2.2rem); font-weight:800; margin-bottom:8px;">
+          <h1 style="font-family:var(--font-display); font-size:clamp(1.6rem, 3vw, 2.2rem); font-weight:800; margin-bottom:6px;" id="inst-quiz-heading">
             ${escapeHtml(chapter.title)}
           </h1>
-          <p style="color:var(--text-muted); font-size:0.88rem; margin-bottom:var(--space-5);">
+          <p style="color:var(--text-muted); font-size:0.86rem; margin-bottom:var(--space-5);">
             ${Lumina.QUESTION_SOURCE_LABEL}
           </p>
 
+          <!-- Scope / Chapter Selector -->
           <div class="grid-2" style="margin-bottom:var(--space-5);">
             <div class="form-group" style="margin-bottom:0;">
-              <span class="form-label">Select Difficulty Level</span>
-              <div class="segmented-tabs">
-                ${['Mixed', 'Easy', 'Medium', 'Hard'].map((d) => `
-                  <button type="button" class="segmented-tab ${d === chosenDifficulty ? 'is-active' : ''}" data-diff="${d}">${d}</button>
+              <label class="form-label" for="inst-chapter-select">Quiz Scope / Chapter</label>
+              <select class="select-3d" id="inst-chapter-select">
+                ${chapters.map((ch) => `
+                  <option value="${escapeAttr(ch.id)}" ${ch.id === chapter.id ? 'selected' : ''}>
+                    ${escapeHtml(ch.title)} (${ch.questionCount} Qs)
+                  </option>
                 `).join('')}
-              </div>
+              </select>
             </div>
 
             <div class="form-group" style="margin-bottom:0;">
@@ -362,12 +397,48 @@
             </div>
           </div>
 
+          <!-- Difficulty Level Selection -->
+          <div class="form-group" style="margin-bottom:var(--space-5);">
+            <span class="form-label">Select Difficulty Level</span>
+            <div class="segmented-tabs" role="radiogroup" aria-label="Select difficulty level">
+              ${[
+                { id: 'easy', label: 'Easy' },
+                { id: 'difficult', label: 'Difficult' },
+                { id: 'hard', label: 'Hard' },
+                { id: 'all', label: 'All Levels (Full Subject)' }
+              ].map((d) => `
+                <button type="button" class="segmented-tab ${d.id === chosenDifficulty ? 'is-active' : ''}" data-diff="${d.id}">
+                  ${d.label}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Quiz Length Selection: 5, 6, 10, 15 Questions -->
+          <div class="form-group" style="margin-bottom:var(--space-5);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span class="form-label" style="margin-bottom:0;">Select Number of Questions</span>
+              <span class="pill-badge" id="inst-pool-badge">Available: --</span>
+            </div>
+            <div class="quiz-length-grid" role="radiogroup" aria-label="Select number of questions">
+              ${ALLOWED_QUIZ_LENGTHS.map((len) => `
+                <button type="button" class="quiz-len-pill ${len === chosenCount ? 'is-active' : ''}" data-qlen="${len}">
+                  <strong>${len}</strong>
+                  <small>Questions</small>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Friendly Availability / Scoring Briefing -->
+          <div id="inst-availability-notice" style="margin-bottom:var(--space-4);"></div>
+
           <div class="glass-card" style="background:var(--surface-input); margin-bottom:var(--space-6);">
-            <h2 style="font-family:var(--font-display); font-size:1.05rem; margin-bottom:10px;">How This 3D Quiz Works</h2>
-            <ul style="display:grid; gap:8px; font-size:0.88rem; color:var(--text-secondary);">
-              <li>✦ <strong>${chosenCount} Multiple-Choice Questions</strong> — each correct answer awards <strong>+10 Score</strong> and bonus <strong>XP</strong>.</li>
-              <li>✦ <strong>Instant Gentle Feedback</strong> — see right away why an answer works with clear explanations.</li>
-              <li>✦ <strong>Full Navigation Controls</strong> — move Previous/Next with our custom 3D fold transition, Skip tricky items, Mark for Review, or use keys <kbd class="kbd-shortcut">1–4</kbd>.</li>
+            <h2 style="font-family:var(--font-display); font-size:1.05rem; margin-bottom:10px;">Scoring & Personalized Certificate Rules</h2>
+            <ul style="display:grid; gap:8px; font-size:0.86rem; color:var(--text-secondary);">
+              <li>✦ <strong>Dynamic Scoring</strong> — Correct answer: <strong>+1 point</strong> | Incorrect or Skipped: <strong>0 points</strong>.</li>
+              <li>✦ <strong>Strict Class & Subject Accuracy</strong> — Questions come exclusively from Class ${classNum} ${subject.name} without repeating.</li>
+              <li>✦ <strong>Official Personalized Certificate</strong> — Completing and submitting the quiz automatically generates a downloadable cosmic PDF certificate in your name!</li>
             </ul>
           </div>
 
@@ -381,14 +452,89 @@
       </section>
     `;
 
+    const headingEl = container.querySelector('#inst-quiz-heading');
+    const poolBadgeEl = container.querySelector('#inst-pool-badge');
+    const noticeEl = container.querySelector('#inst-availability-notice');
+    const startBtn = container.querySelector('#btn-begin-3d-quiz');
+
+    function refreshAvailabilityState() {
+      headingEl.textContent = chapter.title;
+      const available = Lumina.getAvailableQuestionCount({
+        studentClass: classNum,
+        subject: subject.name,
+        chapter: chapter.chapterFilter,
+        difficulty: chosenDifficulty
+      });
+
+      poolBadgeEl.textContent = `${available} Unique Questions Ready`;
+
+      if (available < chosenCount) {
+        startBtn.disabled = true;
+        noticeEl.innerHTML = `
+          <div class="glass-card" style="border-color: rgba(251, 191, 36, 0.6); background: rgba(251, 191, 36, 0.11); padding: var(--space-4);">
+            <strong style="display:block; color: var(--color-yellow-bright); margin-bottom:4px;">
+              ✦ More Questions Are Being Added for This Exact Filter
+            </strong>
+            <p style="font-size:0.86rem; color:var(--text-secondary); margin-bottom:10px;">
+              Class ${classNum} ${escapeHtml(subject.name)} (${escapeHtml(chapter.title)} • ${formatDiffLabel(chosenDifficulty)}) currently has <strong>${available}</strong> unique questions, and Qwise never mixes other classes or difficulty levels silently.
+            </p>
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              ${available >= 5 ? `<button type="button" class="btn-glass btn-sm" id="quick-fix-5q">Use 5 Questions</button>` : ''}
+              <button type="button" class="btn-3d btn-sm" id="quick-fix-full-pool">Switch to Complete ${escapeHtml(subject.name)} Pool (All Levels)</button>
+            </div>
+          </div>
+        `;
+        noticeEl.querySelector('#quick-fix-5q')?.addEventListener('click', () => {
+          chosenCount = 5;
+          syncPills();
+          refreshAvailabilityState();
+        });
+        noticeEl.querySelector('#quick-fix-full-pool')?.addEventListener('click', () => {
+          chapter = chapters[0];
+          container.querySelector('#inst-chapter-select').value = chapter.id;
+          chosenDifficulty = 'all';
+          syncPills();
+          refreshAvailabilityState();
+        });
+      } else {
+        startBtn.disabled = false;
+        noticeEl.innerHTML = '';
+      }
+    }
+
+    function syncPills() {
+      container.querySelectorAll('[data-diff]').forEach((b) => {
+        b.classList.toggle('is-active', b.dataset.diff === chosenDifficulty);
+      });
+      container.querySelectorAll('[data-qlen]').forEach((b) => {
+        b.classList.toggle('is-active', Number(b.dataset.qlen) === chosenCount);
+      });
+    }
+
+    refreshAvailabilityState();
+
     container.querySelector('#btn-back-chapters')?.addEventListener('click', () => {
       ctx.navigate('chapters', { class: classNum, subject: subjectId });
+    });
+
+    container.querySelector('#inst-chapter-select')?.addEventListener('change', (e) => {
+      chapter = Lumina.getChapterById(classNum, subjectId, e.target.value);
+      refreshAvailabilityState();
     });
 
     container.querySelectorAll('[data-diff]').forEach((btn) => {
       btn.addEventListener('click', () => {
         chosenDifficulty = btn.dataset.diff;
-        container.querySelectorAll('[data-diff]').forEach((b) => b.classList.toggle('is-active', b === btn));
+        syncPills();
+        refreshAvailabilityState();
+      });
+    });
+
+    container.querySelectorAll('[data-qlen]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        chosenCount = Number(btn.dataset.qlen);
+        syncPills();
+        refreshAvailabilityState();
       });
     });
 
@@ -396,7 +542,7 @@
       timerOn = e.target.value === 'timed';
     });
 
-    container.querySelector('#btn-begin-3d-quiz')?.addEventListener('click', () => {
+    startBtn?.addEventListener('click', () => {
       ctx.navigate('quiz', {
         class: classNum,
         subject: subjectId,
@@ -408,6 +554,9 @@
     });
   }
 
+  /* ========================================================================
+     Page 9: Live 3D Quiz Interface & Submission
+     ======================================================================== */
   function renderQuizInterfaceView(container, ctx, params = {}) {
     cleanupActiveQuizSession();
 
@@ -415,21 +564,44 @@
     const state = Lumina.getStudentState(studentId);
     const classNum = params.class ? Math.min(12, Math.max(2, Number(params.class))) : state.selectedClass;
     const classSubjects = Lumina.getSubjectsForClass(classNum);
-    const subjectId = classSubjects.some((s) => s.id === params.subject) ? params.subject : classSubjects[0].id;
+    const requestedSubjId = Lumina.subjectNameToId(params.subject);
+    const subjectId = classSubjects.some((s) => s.id === requestedSubjId) ? requestedSubjId : classSubjects[0].id;
     const subject = Lumina.getSubjectMeta(subjectId);
     const chapter = Lumina.getChapterById(classNum, subjectId, params.chapter);
-    const difficulty = params.difficulty || 'Mixed';
-    const count = Math.min(6, Math.max(4, Number(params.count) || Number(state.settings.defaultQuestionCount) || 5));
+
+    const rawDiff = String(params.difficulty || 'easy').toLowerCase();
+    const difficulty = ['easy', 'difficult', 'hard', 'all'].includes(rawDiff) ? rawDiff : 'easy';
+    const requestedCount = ALLOWED_QUIZ_LENGTHS.includes(Number(params.count))
+      ? Number(params.count)
+      : 5;
     const isTimed = params.timed !== '0';
 
-    const questions = Lumina.getQuizQuestions({
-      classNum,
-      subjectId,
-      chapterId: chapter.id,
+    const selectionResult = Lumina.getQuizQuestions({
+      studentClass: classNum,
+      subject: subject.name,
+      chapter: chapter.chapterFilter,
       difficulty,
-      count
+      questionCount: requestedCount
     });
 
+    if (!selectionResult.ok) {
+      container.innerHTML = `
+        <section class="stage-view stage-enter-3d">
+          <div class="glass-card" style="max-width:680px; margin:2rem auto; text-align:center; padding:var(--space-8);">
+            <span class="pill-badge pill-badge--streak" style="margin-bottom:12px;">More Questions Coming Soon</span>
+            <h1 style="font-family:var(--font-display); font-size:1.5rem; margin-bottom:10px;">Question Pool Notice</h1>
+            <p style="color:var(--text-secondary); margin-bottom:var(--space-5);">${escapeHtml(selectionResult.message)}</p>
+            <button type="button" class="btn-3d" id="btn-adjust-quiz-setup">← Adjust Quiz Setup</button>
+          </div>
+        </section>
+      `;
+      container.querySelector('#btn-adjust-quiz-setup')?.addEventListener('click', () => {
+        ctx.navigate('instructions', { class: classNum, subject: subjectId, chapter: chapter.id });
+      });
+      return;
+    }
+
+    const questions = selectionResult.questions;
     const totalQuestions = questions.length;
     const answers = new Array(totalQuestions).fill(null);
     const markedForReview = new Array(totalQuestions).fill(false);
@@ -447,7 +619,7 @@
             <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:4px;">
               <span class="pill-badge pill-badge--glow">Class ${classNum}</span>
               <span class="pill-badge" style="border-color:${subject.color}; color:${subject.color};">${subject.name}</span>
-              <span class="pill-badge">Difficulty: ${escapeHtml(difficulty)}</span>
+              <span class="pill-badge">Difficulty: ${escapeHtml(formatDiffLabel(difficulty))}</span>
             </div>
             <h1 style="font-family:var(--font-display); font-size:clamp(1.15rem, 2.2vw, 1.45rem); font-weight:800;">
               ${escapeHtml(chapter.title)}
@@ -455,7 +627,7 @@
           </div>
 
           <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-            <div class="pill-badge pill-badge--streak" id="quiz-live-score" aria-live="polite">Score: 0 / ${totalQuestions * 10}</div>
+            <div class="pill-badge pill-badge--streak" id="quiz-live-score" aria-live="polite">Score: 0 / ${totalQuestions}</div>
             <div class="quiz-timer-pill" id="quiz-timer-display" aria-label="Quiz timer">
               <span>⏱</span>
               <span id="quiz-timer-text">${isTimed ? formatSeconds(remainingSeconds) : 'Relaxed'}</span>
@@ -512,15 +684,15 @@
       answers.forEach((ans, idx) => {
         if (ans !== null) {
           answered++;
-          if (ans === questions[idx].correctIndex) correct++;
+          if (ans === questions[idx].answer) correct++;
         }
       });
-      return { correct, answered, score: correct * 10 };
+      return { correct, answered, score: correct };
     }
 
     function updateHudAndPalette() {
       const { score, answered } = computeLiveScore();
-      scoreEl.textContent = `Score: ${score} / ${totalQuestions * 10}`;
+      scoreEl.textContent = `Score: ${score} / ${totalQuestions}`;
       qCounterEl.textContent = `Question ${currentIndex + 1} of ${totalQuestions}`;
       ansCounterEl.textContent = `${answered} of ${totalQuestions} Answered`;
       progressBarEl.style.width = `${Math.round(((currentIndex + 1) / totalQuestions) * 100)}%`;
@@ -536,7 +708,7 @@
         const cls = [
           'palette-dot',
           idx === currentIndex ? 'is-current' : '',
-          ans !== null ? (ans === questions[idx].correctIndex ? 'is-answered-correct' : 'is-answered-wrong') : '',
+          ans !== null ? (ans === questions[idx].answer ? 'is-answered-correct' : 'is-answered-wrong') : '',
           markedForReview[idx] ? 'is-review' : ''
         ].filter(Boolean).join(' ');
         return `<button type="button" class="${cls}" data-jump="${idx}" aria-label="Go to question ${idx + 1}">${idx + 1}</button>`;
@@ -561,9 +733,12 @@
       const card = document.createElement('article');
       card.className = `quiz-question-card ${animClass}`.trim();
       card.innerHTML = `
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
-          <span class="pill-badge">Question ${idx + 1} • ${q.difficulty}</span>
-          ${markedForReview[idx] ? '<span class="pill-badge pill-badge--streak">⚑ Marked for Review</span>' : ''}
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+          <span class="pill-badge">Question ${idx + 1} of ${totalQuestions} • ${formatDiffLabel(q.difficulty)}</span>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <span style="font-family:var(--font-mono); font-size:0.72rem; color:var(--text-muted);">${escapeHtml(q.id)}</span>
+            ${markedForReview[idx] ? '<span class="pill-badge pill-badge--streak">⚑ Marked for Review</span>' : ''}
+          </div>
         </div>
 
         <h2 class="quiz-question-text">${escapeHtml(q.question)}</h2>
@@ -572,8 +747,8 @@
           ${q.options.map((opt, optIdx) => {
             let stateClass = '';
             if (isAnswered) {
-              if (optIdx === q.correctIndex) stateClass = 'is-correct';
-              else if (optIdx === chosen && chosen !== q.correctIndex) stateClass = 'is-wrong';
+              if (optIdx === q.answer) stateClass = 'is-correct';
+              else if (optIdx === chosen && chosen !== q.answer) stateClass = 'is-wrong';
             }
             return `
               <button type="button" class="quiz-option-btn ${stateClass}" data-opt="${optIdx}" ${isAnswered ? 'disabled' : ''}>
@@ -586,10 +761,12 @@
 
         ${isAnswered ? `
           <div class="quiz-explanation-box" role="status">
-            <strong style="display:block; margin-bottom:4px; color:${chosen === q.correctIndex ? 'var(--color-mint)' : 'var(--color-cyan)'};">
-              ${chosen === q.correctIndex ? '✦ Spot On! Great Thinking!' : '✦ Learning Insight:'}
+            <strong style="display:block; margin-bottom:2px; color:${chosen === q.answer ? 'var(--color-mint)' : 'var(--color-cyan)'};">
+              ${chosen === q.answer
+                ? `✦ Correct! (+1 Point) — "${escapeHtml(q.options[q.answer])}"`
+                : `✦ Gentle Note: Correct answer is Option ${letters[q.answer]} — "${escapeHtml(q.options[q.answer])}"`}
             </strong>
-            <span>${escapeHtml(q.explanation)}</span>
+            ${q.explanation ? `<span>${escapeHtml(q.explanation)}</span>` : ''}
           </div>
         ` : ''}
       `;
@@ -606,9 +783,9 @@
       answers[currentIndex] = optIdx;
 
       const q = questions[currentIndex];
-      const isRight = optIdx === q.correctIndex;
+      const isRight = optIdx === q.answer;
       ctx.playSound(isRight ? 'correct' : 'wrong');
-      ctx.announce(isRight ? 'Correct answer!' : `Not quite. The correct answer is ${q.options[q.correctIndex]}.`);
+      ctx.announce(isRight ? 'Correct answer! Plus 1 point.' : `Incorrect. The right answer is ${q.options[q.answer]}.`);
 
       const updatedCard = buildQuestionCardElement(currentIndex);
       const chosenBtn = updatedCard.querySelector(`[data-opt="${optIdx}"]`);
@@ -675,36 +852,44 @@
 
       const items = questions.map((q, idx) => {
         const selectedIndex = answers[idx];
-        const isCorrect = selectedIndex === q.correctIndex;
+        const isCorrect = selectedIndex === q.answer;
         if (selectedIndex !== null) {
           if (isCorrect) correctCount++;
           else wrongCount++;
         }
         return {
+          id: q.id,
           question: q.question,
           options: q.options,
-          correctIndex: q.correctIndex,
+          correctIndex: q.answer,
           selectedIndex,
           markedReview: markedForReview[idx],
-          explanation: q.explanation,
+          chapter: q.chapter,
           difficulty: q.difficulty
         };
       });
 
+      const quizTitle = chapter.chapterFilter === 'all'
+        ? `${subject.name} Challenge`
+        : `${subject.name}: ${chapter.title}`;
+
       const savedAttempt = Lumina.saveQuizAttempt(studentId, {
-        quizTitle: `${subject.name}: ${chapter.title}`,
+        quizTitle,
         classNum,
         subjectId,
         subjectName: subject.name,
         chapterId: chapter.id,
         chapterTitle: chapter.title,
-        difficulty,
+        difficulty: formatDiffLabel(difficulty),
         totalQuestions,
         correctCount,
         wrongCount,
         timeTakenSec: elapsedSec,
         items
       });
+
+      // Automatically issue personalized certificate upon completed quiz submission
+      Lumina.issueCertificateForAttempt(ctx.currentAccount, savedAttempt);
 
       const newlyUnlocked = Lumina.evaluateAchievements(studentId);
       ctx.setUnlockedAchievements?.(newlyUnlocked);
@@ -745,8 +930,8 @@
       const unansweredCount = answers.filter((a) => a === null).length;
       if (unansweredCount > 0) {
         ctx.confirmModal({
-          title: 'Submit Quiz Now?',
-          message: `You still have ${unansweredCount} unanswered question(s). Would you like to submit anyway or keep practicing?`,
+          title: 'Submit Quiz & Issue Certificate?',
+          message: `You have ${unansweredCount} skipped/unanswered question(s) (0 points each). Submit now to view your results and receive your personalized certificate?`,
           confirmText: 'Submit My Quiz',
           onConfirm: finalizeQuizSubmission
         });
@@ -785,7 +970,12 @@
       .replace(/"/g, '&quot;');
   }
 
+  function escapeAttr(str) {
+    return escapeHtml(str).replace(/'/g, '&#39;');
+  }
+
   Object.assign(Lumina, {
+    ALLOWED_QUIZ_LENGTHS,
     cleanupActiveQuizSession,
     renderClassSelectionView,
     renderSubjectSelectionView,

@@ -168,12 +168,12 @@
                 <span style="font-size: 0.8rem; color: var(--text-muted);">4 Tailored School Wings</span>
               </div>
               <div class="glass-card tilt-3d" style="padding: var(--space-3) var(--space-4);">
-                <strong style="display: block; font-size: 1.3rem; font-family: var(--font-display); color: var(--color-mint);">8 Core Subjects</strong>
+                <strong style="display: block; font-size: 1.3rem; font-family: var(--font-display); color: var(--color-mint);">15 Subjects • 1,200 Qs</strong>
                 <span style="font-size: 0.8rem; color: var(--text-muted);">Math, Science, Sanskrit & more</span>
               </div>
               <div class="glass-card tilt-3d" style="padding: var(--space-3) var(--space-4);">
-                <strong style="display: block; font-size: 1.3rem; font-family: var(--font-display); color: var(--color-yellow);">3D ID & Badges</strong>
-                <span style="font-size: 0.8rem; color: var(--text-muted);">Streaks, XP & SVG Analytics</span>
+                <strong style="display: block; font-size: 1.3rem; font-family: var(--font-display); color: var(--color-yellow);">3D ID & Certificates</strong>
+                <span style="font-size: 0.8rem; color: var(--text-muted);">PDF Awards, Streaks & Analytics</span>
               </div>
             </div>
           </div>

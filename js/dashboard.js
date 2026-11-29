@@ -132,8 +132,8 @@
                 <span>Start Quick Quiz</span>
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
               </button>
+              <button type="button" class="btn-glass" data-nav="certificates">My Certificates (${progress.totalCertificates || 0})</button>
               <button type="button" class="btn-glass" data-nav="classes">Change Class (2–12)</button>
-              <button type="button" class="btn-glass" data-nav="subjects">Explore All Subjects</button>
             </div>
           </div>
 
@@ -288,6 +288,9 @@
           </div>
         </div>
 
+        <!-- MY CERTIFICATES Section -->
+        ${Lumina.buildDashboardCertificatesSection(studentId, 3)}
+
         <div class="section-block">
           <div class="section-header">
             <div>
@@ -309,6 +312,7 @@
     `;
 
     Lumina.attachHangingIdInteractions(container);
+    Lumina.attachCertificateActionHandlers(container, ctx);
 
     container.querySelector('#dash-quick-class')?.addEventListener('change', (e) => {
       const nextClass = Number(e.target.value);

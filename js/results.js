@@ -1,6 +1,6 @@
 /**
- * Quiz Results & Detailed Answer Review Views
- * Works on direct local file:// opening AND Vercel https:// hosting.
+ * Qwise Quiz Results (1-pt Dynamic Scoring + Personalized 3D Certificate Preview)
+ * & Detailed Answer Review Views.
  */
 (function (Lumina) {
   'use strict';
@@ -16,20 +16,20 @@
     if (pct >= 80) {
       return {
         headline: 'Excellent Work!',
-        sub: 'You demonstrated strong conceptual clarity across this chapter.',
+        sub: 'You demonstrated strong conceptual clarity across this challenge.',
         badge: '🚀 High Achiever'
       };
     }
     if (pct >= 50) {
       return {
         headline: 'Great Effort!',
-        sub: 'You are building solid momentum — reviewing the explanations will boost you to the top!',
+        sub: 'You are building solid momentum — reviewing your answers will take you even higher!',
         badge: '✨ Rising Builder'
       };
     }
     return {
       headline: 'You\'re Getting Stronger — Keep Practicing!',
-      sub: 'Every great scholar learns step by step. Explore the friendly explanations below and try again anytime!',
+      sub: 'Every great scholar learns step by step. Download your completion certificate below and keep exploring!',
       badge: '🌱 Curious Explorer'
     };
   }
@@ -56,6 +56,11 @@
       return;
     }
 
+    // Ensure certificate exists for this completed attempt
+    const cert =
+      Lumina.getCertificateByAttemptId(studentId, attempt.attemptId) ||
+      Lumina.issueCertificateForAttempt(ctx.currentAccount, attempt);
+
     const msg = getMotivationalFeedback(attempt.percentage);
     const unlockedNow = ctx.consumeUnlockedAchievements ? ctx.consumeUnlockedAchievements() : [];
 
@@ -73,48 +78,52 @@
 
     container.innerHTML = `
       <section class="stage-view stage-enter-3d">
-        <div class="glass-card" style="max-width:940px; margin:0 auto; padding:var(--space-6);">
+        <div class="glass-card" style="max-width:980px; margin:0 auto; padding:var(--space-6);">
           <div style="text-align:center; margin-bottom:var(--space-6);">
             <span class="pill-badge pill-badge--streak" style="margin-bottom:10px;">${msg.badge} • +${attempt.earnedXp} XP Earned</span>
             <h1 style="font-family:var(--font-display); font-size:clamp(1.8rem, 3.5vw, 2.55rem); font-weight:800; margin-bottom:6px;">
               ${msg.headline}
             </h1>
-            <p style="color:var(--text-secondary); font-size:0.98rem; max-width:560px; margin:0 auto;">
+            <p style="color:var(--text-secondary); font-size:0.98rem; max-width:580px; margin:0 auto;">
               ${msg.sub}
             </p>
-            <p style="font-size:0.82rem; color:var(--text-muted); margin-top:6px;">
-              Class ${attempt.classNum} • ${escapeHtml(attempt.subjectName)} • ${escapeHtml(attempt.chapterTitle)}
-            </p>
+            <div style="display:flex; justify-content:center; flex-wrap:wrap; gap:8px; margin-top:12px;">
+              <span class="pill-badge pill-badge--glow">Class ${attempt.classNum}</span>
+              <span class="pill-badge">${escapeHtml(attempt.subjectName)}</span>
+              <span class="pill-badge">Difficulty: ${escapeHtml(attempt.difficulty)}</span>
+              <span class="pill-badge">Total Questions: ${attempt.totalQuestions}</span>
+            </div>
           </div>
 
           <div class="grid-2" style="align-items:center; margin-bottom:var(--space-6);">
             <div style="display:flex; flex-direction:column; align-items:center; gap:12px;">
-              ${Lumina.buildSvgProgressRing(attempt.percentage, 186, 15, 'Final Score')}
-              <strong style="font-family:var(--font-display); font-size:1.25rem;">
-                ${attempt.score} / ${attempt.maxScore} Points
+              ${Lumina.buildSvgProgressRing(attempt.percentage, 186, 15, 'Percentage')}
+              <strong style="font-family:var(--font-display); font-size:1.35rem;">
+                Final Score: ${attempt.score} / ${attempt.totalQuestions}
               </strong>
+              <small style="color:var(--text-muted); font-size:0.82rem;">Time Taken: ${formatDuration(attempt.timeTakenSec)}</small>
             </div>
 
             <div class="grid-2" style="gap:var(--space-3);">
               <div class="glass-card tilt-3d" style="padding:var(--space-4);">
-                <span style="font-size:0.75rem; color:var(--text-muted); font-weight:700;">CORRECT</span>
+                <span style="font-size:0.75rem; color:var(--text-muted); font-weight:700;">TOTAL QUESTIONS</span>
+                <strong style="display:block; font-size:1.6rem; font-family:var(--font-display); color:var(--color-electric-blue-bright);">${attempt.totalQuestions}</strong>
+                <small style="color:var(--text-muted);">Selected Length</small>
+              </div>
+              <div class="glass-card tilt-3d" style="padding:var(--space-4);">
+                <span style="font-size:0.75rem; color:var(--text-muted); font-weight:700;">CORRECT ANSWERS</span>
                 <strong style="display:block; font-size:1.6rem; font-family:var(--font-display); color:var(--color-mint);">${attempt.correctCount}</strong>
-                <small style="color:var(--text-muted);">Questions</small>
+                <small style="color:var(--text-muted);">+${attempt.correctCount} Point(s)</small>
               </div>
               <div class="glass-card tilt-3d" style="padding:var(--space-4);">
-                <span style="font-size:0.75rem; color:var(--text-muted); font-weight:700;">INCORRECT</span>
+                <span style="font-size:0.75rem; color:var(--text-muted); font-weight:700;">INCORRECT ANSWERS</span>
                 <strong style="display:block; font-size:1.6rem; font-family:var(--font-display); color:var(--color-coral);">${attempt.wrongCount}</strong>
-                <small style="color:var(--text-muted);">Questions</small>
+                <small style="color:var(--text-muted);">0 Points</small>
               </div>
               <div class="glass-card tilt-3d" style="padding:var(--space-4);">
-                <span style="font-size:0.75rem; color:var(--text-muted); font-weight:700;">SKIPPED</span>
+                <span style="font-size:0.75rem; color:var(--text-muted); font-weight:700;">SKIPPED QUESTIONS</span>
                 <strong style="display:block; font-size:1.6rem; font-family:var(--font-display); color:var(--color-yellow);">${attempt.skippedCount}</strong>
-                <small style="color:var(--text-muted);">Unanswered</small>
-              </div>
-              <div class="glass-card tilt-3d" style="padding:var(--space-4);">
-                <span style="font-size:0.75rem; color:var(--text-muted); font-weight:700;">TIME & ACCURACY</span>
-                <strong style="display:block; font-size:1.35rem; font-family:var(--font-display); color:var(--color-cyan);">${formatDuration(attempt.timeTakenSec)}</strong>
-                <small style="color:var(--text-muted);">${attempt.accuracy}% Answered Accuracy</small>
+                <small style="color:var(--text-muted);">0 Points</small>
               </div>
             </div>
           </div>
@@ -139,8 +148,15 @@
             <button type="button" class="btn-glass" data-nav="dashboard">Return to Dashboard</button>
           </div>
         </div>
+
+        <!-- Personalized 3D Certificate Preview & Download/Share Section -->
+        <div style="max-width:980px; margin:0 auto;">
+          ${Lumina.buildCertificatePreviewSection(cert)}
+        </div>
       </section>
     `;
+
+    Lumina.attachCertificateActionHandlers(container, ctx);
 
     container.querySelector('#res-review-btn')?.addEventListener('click', () => {
       ctx.navigate('review', { attempt: attempt.attemptId });
@@ -151,7 +167,8 @@
         class: attempt.classNum,
         subject: attempt.subjectId,
         chapter: attempt.chapterId,
-        difficulty: attempt.difficulty
+        difficulty: String(attempt.difficulty || 'easy').toLowerCase(),
+        count: attempt.totalQuestions
       });
     });
 
@@ -177,12 +194,12 @@
       <section class="stage-view stage-enter-3d">
         <div class="section-header">
           <div>
-            <span class="pill-badge pill-badge--glow" style="margin-bottom:6px;">Class ${attempt.classNum} • ${escapeHtml(attempt.subjectName)}</span>
+            <span class="pill-badge pill-badge--glow" style="margin-bottom:6px;">Class ${attempt.classNum} • ${escapeHtml(attempt.subjectName)} • ${escapeHtml(attempt.difficulty)}</span>
             <h1 class="section-title">Answer Review: ${escapeHtml(attempt.chapterTitle)}</h1>
-            <p class="section-subtitle">Score: ${attempt.percentage}% (${attempt.correctCount}/${attempt.totalQuestions} Correct) • Time: ${formatDuration(attempt.timeTakenSec)}</p>
+            <p class="section-subtitle">Final Score: ${attempt.score}/${attempt.totalQuestions} (${attempt.percentage}%) • Time: ${formatDuration(attempt.timeTakenSec)}</p>
           </div>
           <div style="display:flex; gap:8px;">
-            <button type="button" class="btn-glass btn-sm" id="rev-back-results">← Summary</button>
+            <button type="button" class="btn-glass btn-sm" id="rev-back-results">← Results & Certificate</button>
             <button type="button" class="btn-3d btn-sm" id="rev-retry-quiz">Practice Again</button>
           </div>
         </div>
@@ -191,20 +208,20 @@
           ${attempt.items.map((item, idx) => {
             const isSkipped = item.selectedIndex === null || item.selectedIndex === undefined;
             const isRight = item.selectedIndex === item.correctIndex;
-            const badgeLabel = isSkipped ? 'Skipped' : isRight ? '✓ Correct' : 'Needs Review';
+            const badgeLabel = isSkipped ? 'Skipped (0 pt)' : isRight ? '✓ Correct (+1 pt)' : 'Incorrect (0 pt)';
             const borderCol = isSkipped ? 'var(--color-yellow)' : isRight ? 'var(--status-correct)' : 'var(--status-wrong)';
 
             return `
               <article class="glass-card" style="border-left:4px solid ${borderCol};">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                  <span class="pill-badge">Question ${idx + 1}</span>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:6px;">
+                  <span class="pill-badge">Question ${idx + 1} of ${attempt.totalQuestions} ${item.id ? `• ${escapeHtml(item.id)}` : ''}</span>
                   <span class="pill-badge" style="border-color:${borderCol};">${badgeLabel}</span>
                 </div>
                 <h2 style="font-family:var(--font-display); font-size:1.12rem; font-weight:700; margin-bottom:var(--space-3);">
                   ${escapeHtml(item.question)}
                 </h2>
 
-                <div class="grid-2" style="gap:10px; margin-bottom:var(--space-3);">
+                <div class="grid-2" style="gap:10px;">
                   ${item.options.map((opt, oIdx) => {
                     const isCorrectOpt = oIdx === item.correctIndex;
                     const isChosenWrong = oIdx === item.selectedIndex && !isCorrectOpt;
@@ -229,10 +246,6 @@
                     `;
                   }).join('')}
                 </div>
-
-                <div class="quiz-explanation-box" style="margin-top:0;">
-                  <strong>Explanation:</strong> ${escapeHtml(item.explanation)}
-                </div>
               </article>
             `;
           }).join('')}
@@ -248,7 +261,8 @@
       ctx.navigate('instructions', {
         class: attempt.classNum,
         subject: attempt.subjectId,
-        chapter: attempt.chapterId
+        chapter: attempt.chapterId,
+        count: attempt.totalQuestions
       });
     });
   }

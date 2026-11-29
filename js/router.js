@@ -8,21 +8,22 @@
   const PUBLIC_ROUTES = new Set(['welcome', 'signup', 'login']);
 
   const ROUTE_TITLES = {
-    welcome: 'Welcome • LuminaDAV 3D Learning Studio',
-    signup: 'Create Student ID • LuminaDAV 3D',
-    login: 'Student Login • LuminaDAV 3D',
-    dashboard: 'Student Dashboard • LuminaDAV 3D',
-    classes: 'Select Class (2–12) • LuminaDAV 3D',
-    subjects: 'Select Subject • LuminaDAV 3D',
-    chapters: 'Select Chapter • LuminaDAV 3D',
-    instructions: 'Quiz Instructions • LuminaDAV 3D',
-    quiz: 'Live 3D Quiz • LuminaDAV 3D',
-    results: 'Quiz Results • LuminaDAV 3D',
-    review: 'Answer Review • LuminaDAV 3D',
-    history: 'Quiz History & Progress • LuminaDAV 3D',
-    achievements: 'Achievements & XP • LuminaDAV 3D',
-    profile: '3D Student ID & Profile • LuminaDAV 3D',
-    settings: 'Settings & Visual Themes • LuminaDAV 3D'
+    welcome: 'Welcome • Qwise 3D Learning Studio',
+    signup: 'Create Student ID • Qwise 3D',
+    login: 'Student Login • Qwise 3D',
+    dashboard: 'Student Dashboard • Qwise 3D',
+    classes: 'Select Class (2–12) • Qwise 3D',
+    subjects: 'Select Subject • Qwise 3D',
+    chapters: 'Select Chapter • Qwise 3D',
+    instructions: 'Quiz Setup • Qwise 3D',
+    quiz: 'Live 3D Quiz • Qwise 3D',
+    results: 'Quiz Results & Certificate • Qwise 3D',
+    review: 'Answer Review • Qwise 3D',
+    history: 'Quiz History & Progress • Qwise 3D',
+    certificates: 'My Certificates • Qwise 3D',
+    achievements: 'Achievements & XP • Qwise 3D',
+    profile: '3D Student ID & Profile • Qwise 3D',
+    settings: 'Settings & Visual Themes • Qwise 3D'
   };
 
   class Router {
@@ -82,7 +83,7 @@
       const { route, params } = this.parseHash();
       this.currentRoute = route;
       this.currentParams = params;
-      document.title = ROUTE_TITLES[route] || 'LuminaDAV 3D Quiz Studio';
+      document.title = ROUTE_TITLES[route] || 'Qwise 3D Quiz Studio';
       window.scrollTo({ top: 0, behavior: 'auto' });
       this.onRoute(route, params);
     }

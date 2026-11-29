@@ -1,6 +1,6 @@
 /**
- * Defensive LocalStorage Data Architecture
- * Works seamlessly on direct local file:// opening AND Vercel https:// deployments.
+ * Qwise Defensive LocalStorage Data Architecture
+ * Isolates accounts, quiz attempts, XP, streaks, settings, and personalized certificates per studentId.
  */
 (function (Lumina) {
   'use strict';
@@ -19,7 +19,8 @@
 
   function getFreshRootStore() {
     return {
-      version: 1,
+      version: 2,
+      nextCertSeq: 1,
       accounts: [],
       studentData: {},
       globalSettings: {
@@ -40,6 +41,7 @@
         activeDates: []
       },
       attempts: [],
+      certificates: [],
       unlockedAchievements: {},
       lastVisited: null,
       settings: { ...DEFAULT_STUDENT_SETTINGS }
@@ -53,7 +55,8 @@
       const parsed = JSON.parse(raw);
       if (!parsed || typeof parsed !== 'object') return getFreshRootStore();
       return {
-        version: 1,
+        version: 2,
+        nextCertSeq: Math.max(1, Number(parsed.nextCertSeq) || 1),
         accounts: Array.isArray(parsed.accounts) ? parsed.accounts : [],
         studentData: parsed.studentData && typeof parsed.studentData === 'object' ? parsed.studentData : {},
         globalSettings: {
@@ -113,12 +116,12 @@
 
     const account = {
       studentId,
-      cardCode: `DAV-${String(classNum).padStart(2, '0')}-${randomDigits}`,
+      cardCode: `QW-${String(classNum).padStart(2, '0')}-${randomDigits}`,
       username: normalizedUsername,
       fullName: String(accountInput.fullName || normalizedUsername).trim(),
       classNum,
       section: String(accountInput.section || 'A').trim().toUpperCase().slice(0, 2) || 'A',
-      schoolName: String(accountInput.schoolName || 'DAV Model Academy').trim() || 'DAV Model Academy',
+      schoolName: String(accountInput.schoolName || 'Qwise DAV Academy').trim() || 'Qwise DAV Academy',
       avatarId: accountInput.avatarId || 'astro-bot',
       strapColor: accountInput.strapColor || '#3b5bdb',
       authMethod: accountInput.authMethod || 'password',
@@ -209,6 +212,7 @@
         activeDates: Array.isArray(data.streak?.activeDates) ? data.streak.activeDates : []
       },
       attempts: Array.isArray(data.attempts) ? data.attempts : [],
+      certificates: Array.isArray(data.certificates) ? data.certificates : [],
       unlockedAchievements: data.unlockedAchievements || {},
       lastVisited: data.lastVisited || null,
       settings: {
@@ -233,7 +237,7 @@
       fullName: updates.fullName !== undefined ? String(updates.fullName).trim() || current.fullName : current.fullName,
       classNum: nextClass,
       section: updates.section !== undefined ? String(updates.section).trim().toUpperCase().slice(0, 2) || 'A' : current.section,
-      schoolName: updates.schoolName !== undefined ? String(updates.schoolName).trim() || 'DAV Model Academy' : current.schoolName,
+      schoolName: updates.schoolName !== undefined ? String(updates.schoolName).trim() || 'Qwise DAV Academy' : current.schoolName,
       avatarId: updates.avatarId || current.avatarId,
       strapColor: updates.strapColor || current.strapColor
     };
@@ -327,6 +331,10 @@
     };
   }
 
+  /**
+   * Dynamic Quiz Scoring (1 point per correct answer, 0 for incorrect/skipped)
+   * Percentage = (score / totalQuestions) * 100
+   */
   function saveQuizAttempt(studentId, attemptPayload) {
     const store = readStore();
     if (!store.studentData[studentId]) {
@@ -337,16 +345,21 @@
     const data = store.studentData[studentId];
     const todayKey = formatLocalDateKey(new Date());
 
-    const totalQuestions = Number(attemptPayload.totalQuestions) || 1;
-    const correctCount = Number(attemptPayload.correctCount) || 0;
-    const wrongCount = Number(attemptPayload.wrongCount) || 0;
+    const totalQuestions = Math.max(1, Number(attemptPayload.totalQuestions) || 5);
+    const correctCount = Math.max(0, Number(attemptPayload.correctCount) || 0);
+    const wrongCount = Math.max(0, Number(attemptPayload.wrongCount) || 0);
     const skippedCount = Math.max(0, totalQuestions - correctCount - wrongCount);
-    const percentage = Math.round((correctCount / totalQuestions) * 100);
+
+    // 1 point per correct answer
+    const score = correctCount;
+    const maxScore = totalQuestions;
+    const percentage = Math.round((score / totalQuestions) * 100);
     const answeredCount = correctCount + wrongCount;
     const accuracy = answeredCount > 0 ? Math.round((correctCount / answeredCount) * 100) : 0;
 
-    const diffMultiplier = attemptPayload.difficulty === 'Hard' ? 1.35 : attemptPayload.difficulty === 'Medium' ? 1.15 : 1;
-    const earnedXp = Math.round((25 + correctCount * 20 + (percentage === 100 ? 35 : 0)) * diffMultiplier);
+    const diffNorm = String(attemptPayload.difficulty || 'easy').toLowerCase();
+    const diffMultiplier = diffNorm === 'hard' ? 1.35 : diffNorm === 'difficult' ? 1.15 : 1;
+    const earnedXp = Math.round((25 + correctCount * 15 + (percentage === 100 ? 35 : 0)) * diffMultiplier);
 
     const record = {
       attemptId: `att_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
@@ -356,13 +369,13 @@
       subjectName: attemptPayload.subjectName,
       chapterId: attemptPayload.chapterId,
       chapterTitle: attemptPayload.chapterTitle,
-      difficulty: attemptPayload.difficulty || 'Mixed',
+      difficulty: attemptPayload.difficulty || 'easy',
       totalQuestions,
       correctCount,
       wrongCount,
       skippedCount,
-      score: correctCount * 10,
-      maxScore: totalQuestions * 10,
+      score,
+      maxScore,
       percentage,
       accuracy,
       earnedXp,
@@ -385,6 +398,85 @@
 
     writeStore(store);
     return record;
+  }
+
+  /* ========================================================================
+     Unique Certificate ID Generation & Per-Student Certificate Persistence
+     Format: QW-CERT-YYYY-XXXXXX (e.g. QW-CERT-2026-000001)
+     ======================================================================== */
+
+  function generateUniqueCertificateId(store) {
+    const existingIds = new Set();
+    Object.values(store.studentData || {}).forEach((sData) => {
+      if (Array.isArray(sData?.certificates)) {
+        sData.certificates.forEach((c) => {
+          if (c?.certificateId) existingIds.add(c.certificateId);
+        });
+      }
+    });
+
+    const year = new Date().getFullYear();
+    let seq = Math.max(1, Number(store.nextCertSeq) || 1);
+    let candidate = `QW-CERT-${year}-${String(seq).padStart(6, '0')}`;
+    while (existingIds.has(candidate)) {
+      seq += 1;
+      candidate = `QW-CERT-${year}-${String(seq).padStart(6, '0')}`;
+    }
+    store.nextCertSeq = seq + 1;
+    return candidate;
+  }
+
+  function saveStudentCertificate(studentId, certPayload) {
+    const store = readStore();
+    if (!store.studentData[studentId]) {
+      const acc = store.accounts.find((a) => a.studentId === studentId);
+      store.studentData[studentId] = getFreshStudentData(acc?.classNum || 6);
+    }
+
+    const sData = store.studentData[studentId];
+    if (!Array.isArray(sData.certificates)) {
+      sData.certificates = [];
+    }
+
+    const certificateId = generateUniqueCertificateId(store);
+    const certRecord = {
+      certificateId,
+      attemptId: certPayload.attemptId || '',
+      studentId,
+      studentName: String(certPayload.studentName || '').trim(),
+      studentClass: Number(certPayload.studentClass) || 6,
+      subject: String(certPayload.subject || 'General').trim(),
+      chapter: String(certPayload.chapter || '').trim(),
+      quizTitle: String(certPayload.quizTitle || 'Academic Quiz Challenge').trim(),
+      achievementTitle: String(certPayload.achievementTitle || 'Quiz Completion Award').trim(),
+      difficulty: String(certPayload.difficulty || 'easy'),
+      score: Number(certPayload.score) || 0,
+      totalQuestions: Number(certPayload.totalQuestions) || 5,
+      percentage: Number(certPayload.percentage) || 0,
+      completionDate: certPayload.completionDate || formatLocalDateKey(new Date()),
+      issuedAt: new Date().toISOString(),
+      certificateStatus: 'earned'
+    };
+
+    sData.certificates = [certRecord, ...sData.certificates];
+    writeStore(store);
+    return certRecord;
+  }
+
+  function getStudentCertificates(studentId) {
+    const state = getStudentState(studentId);
+    return state ? state.certificates : [];
+  }
+
+  function getStudentCertificateById(studentId, certificateId) {
+    const list = getStudentCertificates(studentId);
+    return list.find((c) => c.certificateId === certificateId) || null;
+  }
+
+  function getCertificateByAttemptId(studentId, attemptId) {
+    if (!attemptId) return null;
+    const list = getStudentCertificates(studentId);
+    return list.find((c) => c.attemptId === attemptId) || null;
   }
 
   function addBonusXpAndSaveAchievements(studentId, newlyUnlockedIds, bonusXp = 0) {
@@ -435,7 +527,7 @@
 
   function getScholarRank(level) {
     if (level >= 15) return 'Grand Luminary';
-    if (level >= 10) return 'DAV Laureate';
+    if (level >= 10) return 'Qwise Laureate';
     if (level >= 6) return 'Star Vanguard';
     if (level >= 3) return 'Rising Explorer';
     return 'Curious Spark';
@@ -499,6 +591,7 @@
 
     return {
       totalQuizzes,
+      totalCertificates: state.certificates.length,
       totalQuestionsAnswered,
       totalQuestionsSeen,
       totalCorrect,
@@ -537,13 +630,14 @@
     return JSON.stringify(
       {
         exportedAt: new Date().toISOString(),
-        platform: 'LuminaDAV 3D Quiz Studio',
+        platform: 'Qwise 3D Quiz Studio',
         profile: safeAccount,
         academicData: {
           selectedClass: state.selectedClass,
           xp: state.xp,
           streak: state.streak,
           unlockedAchievements: state.unlockedAchievements,
+          certificates: state.certificates,
           attempts: state.attempts
         }
       },
@@ -570,6 +664,10 @@
     updateStudentSettings,
     getGlobalSettings,
     saveQuizAttempt,
+    saveStudentCertificate,
+    getStudentCertificates,
+    getStudentCertificateById,
+    getCertificateByAttemptId,
     addBonusXpAndSaveAchievements,
     getAttemptById,
     getQuizHistory,

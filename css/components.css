@@ -1078,3 +1078,145 @@
   font-size: 0.88rem;
   font-weight: 600;
 }
+
+
+/* --------------------------------------------------------------------------
+   11. Qwise 3D Certificate Preview, Gallery Cards & Modal Viewer
+   -------------------------------------------------------------------------- */
+.cert-showcase-card {
+  margin-top: var(--space-6);
+  padding: var(--space-6);
+  border: 1.5px solid rgba(253, 224, 71, 0.45);
+  box-shadow:
+    0 24px 60px -12px rgba(3, 7, 26, 0.78),
+    0 0 34px rgba(56, 189, 248, 0.22),
+    inset 0 1px 2px rgba(255, 255, 255, 0.28);
+  background:
+    radial-gradient(circle at 15% 15%, rgba(251, 191, 36, 0.14), transparent 48%),
+    radial-gradient(circle at 85% 85%, rgba(56, 189, 248, 0.16), transparent 50%),
+    var(--surface-glass-strong);
+}
+
+.cert-showcase-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+.cert-preview-stage {
+  display: flex;
+  justify-content: center;
+  margin-bottom: var(--space-5);
+}
+
+.cert-canvas-frame {
+  width: 100%;
+  max-width: 680px;
+  border-radius: 20px;
+  padding: 8px;
+  background: linear-gradient(135deg, rgba(253, 224, 71, 0.45), rgba(56, 189, 248, 0.45), rgba(244, 114, 182, 0.45));
+  box-shadow: 0 22px 48px -10px rgba(2, 6, 23, 0.78), 0 0 28px rgba(99, 102, 241, 0.32);
+}
+
+.qwise-cert-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1024 / 764;
+  border-radius: 14px;
+  background: #0d1b42;
+}
+
+.cert-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.cert-gallery-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.cert-thumb-wrap {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1.5px solid var(--border-glass-bright);
+  cursor: pointer;
+}
+
+.cert-thumb-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(253, 224, 71, 0.65);
+  color: #fde047;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.cert-card-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.cert-card-btn-row > button {
+  flex: 1;
+  min-width: 82px;
+}
+
+.cert-modal-panel {
+  max-width: 780px;
+}
+
+.quiz-length-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.quiz-len-pill {
+  padding: 0.75rem 0.5rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-input);
+  border: 1.5px solid var(--border-glass);
+  text-align: center;
+  transition: all 0.2s var(--ease-spring);
+}
+
+.quiz-len-pill strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  line-height: 1.1;
+}
+
+.quiz-len-pill small {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.quiz-len-pill.is-active {
+  background: var(--grad-primary);
+  border-color: rgba(255, 255, 255, 0.6);
+  color: #ffffff;
+  box-shadow: var(--shadow-neon-blue);
+  transform: translateY(-2px);
+}
+
+.quiz-len-pill.is-active small {
+  color: rgba(255, 255, 255, 0.9);
+}
