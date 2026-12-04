@@ -168,7 +168,7 @@
                 <span style="font-size: 0.8rem; color: var(--text-muted);">4 Tailored School Wings</span>
               </div>
               <div class="glass-card tilt-3d" style="padding: var(--space-3) var(--space-4);">
-                <strong style="display: block; font-size: 1.3rem; font-family: var(--font-display); color: var(--color-mint);">15 Subjects • 1,200 Qs</strong>
+                <strong style="display: block; font-size: 1.3rem; font-family: var(--font-display); color: var(--color-mint);">15 Subjects • ${(Lumina.questionBank || []).length.toLocaleString('en-US')} Qs</strong>
                 <span style="font-size: 0.8rem; color: var(--text-muted);">Math, Science, Sanskrit & more</span>
               </div>
               <div class="glass-card tilt-3d" style="padding: var(--space-3) var(--space-4);">

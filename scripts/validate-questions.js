@@ -59,8 +59,8 @@ if (!Array.isArray(questionBank)) {
   process.exit(1);
 }
 
-if (questionBank.length !== 1200) {
-  errors.push(`Expected exactly 1,200 questions, found ${questionBank.length}.`);
+if (questionBank.length < 7290) {
+  errors.push(`Expected at least 7,290 questions (45 per chapter across 162 chapters), found ${questionBank.length}.`);
 }
 
 const seenIds = new Set();
@@ -72,8 +72,8 @@ for (let c = 2; c <= 12; c++) classCounts[c] = 0;
 
 const difficultyCounts = { easy: 0, difficult: 0, hard: 0 };
 const subjectCounts = {};
-const classSubjectCounts = {};
-const classSubjectDifficultyCounts = {};
+const classSubjectChapterDiffCounts = {};
+const uniqueChapters = new Set();
 
 questionBank.forEach((q, idx) => {
   const loc = `Index ${idx} (${q?.id || 'NO_ID'})`;
@@ -171,50 +171,24 @@ questionBank.forEach((q, idx) => {
     errors.push(`${loc}: Invalid answer index "${q.answer}" (must be integer 0..3).`);
   }
 
-  if (q.class && q.subject && VALID_DIFFICULTIES.has(q.difficulty)) {
-    const csKey = `Class ${q.class} :: ${q.subject}`;
-    classSubjectCounts[csKey] = (classSubjectCounts[csKey] || 0) + 1;
-    const csdKey = `Class ${q.class} :: ${q.subject} :: ${q.difficulty}`;
-    classSubjectDifficultyCounts[csdKey] = (classSubjectDifficultyCounts[csdKey] || 0) + 1;
+  if (q.class && q.subject && q.chapter && VALID_DIFFICULTIES.has(q.difficulty)) {
+    const chapKey = `Class ${q.class} :: ${q.subject} :: ${q.chapter}`;
+    uniqueChapters.add(chapKey);
+    const cscdKey = `${chapKey} :: ${q.difficulty}`;
+    classSubjectChapterDiffCounts[cscdKey] = (classSubjectChapterDiffCounts[cscdKey] || 0) + 1;
   }
 });
 
-if (classCounts[2] !== 110) {
-  errors.push(`Class 2 must have 110 questions, found ${classCounts[2]}.`);
-}
-for (let c = 3; c <= 12; c++) {
-  if (classCounts[c] !== 109) {
-    errors.push(`Class ${c} must have 109 questions, found ${classCounts[c]}.`);
+// CRITICAL RULE: Every single (Class, Subject, Chapter, Difficulty) must have >= 15 unique questions!
+for (const chapKey of uniqueChapters) {
+  for (const diff of ['easy', 'difficult', 'hard']) {
+    const cscdKey = `${chapKey} :: ${diff}`;
+    const count = classSubjectChapterDiffCounts[cscdKey] || 0;
+    if (count < 15) {
+      errors.push(`${cscdKey} has only ${count} questions (must have >= 15 so 5, 6, 10, and 15 Qs are always enabled!).`);
+    }
   }
 }
-
-if (difficultyCounts.easy !== 400) {
-  errors.push(`Expected 400 easy questions, found ${difficultyCounts.easy}.`);
-}
-if (difficultyCounts.difficult !== 400) {
-  errors.push(`Expected 400 difficult questions, found ${difficultyCounts.difficult}.`);
-}
-if (difficultyCounts.hard !== 400) {
-  errors.push(`Expected 400 hard questions, found ${difficultyCounts.hard}.`);
-}
-
-Object.entries(subjectCounts).forEach(([subj, count]) => {
-  if (count < 15) {
-    errors.push(`Subject "${subj}" has only ${count} total questions (< 15).`);
-  }
-});
-
-Object.entries(classSubjectCounts).forEach(([csKey, count]) => {
-  if (count < 15) {
-    warnings.push(`${csKey} has ${count} total questions (< 15).`);
-  }
-});
-
-Object.entries(classSubjectDifficultyCounts).forEach(([csdKey, count]) => {
-  if (count < 5) {
-    errors.push(`${csdKey} has only ${count} questions (< minimum quiz length 5).`);
-  }
-});
 
 // Verify file:// fallback mirror (data/questions.js) is in 100% parity with js/data/questions.js
 const sandbox = { window: {} };
@@ -227,9 +201,10 @@ if (!Array.isArray(fallbackBank) || fallbackBank.length !== questionBank.length)
 }
 
 console.log('==========================================================');
-console.log('         QWISE 1,200-QUESTION BANK VALIDATION REPORT      ');
+console.log('       QWISE FULL CHAPTER-LEVEL QUESTION BANK REPORT      ');
 console.log('==========================================================');
 console.log(`Total Questions : ${questionBank.length}`);
+console.log(`Total Chapters  : ${uniqueChapters.size} (All >= 15 Easy, >= 15 Difficult, >= 15 Hard)`);
 console.log(`Unique IDs      : ${seenIds.size}`);
 console.log(`Unique Texts    : ${seenNormalizedQuestions.size}`);
 console.log(`Mirror Parity   : 100% synced (js/data/questions.js == data/questions.js)`);

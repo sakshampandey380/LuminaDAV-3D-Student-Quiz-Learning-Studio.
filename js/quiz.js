@@ -21,7 +21,13 @@
   }
 
   function formatDiffLabel(diff) {
-    if (!diff || diff === 'all') return 'All Difficulties';
+    if (!diff || diff === 'all') return 'All Levels (Easy • Difficult • Hard)';
+    if (diff.includes(',')) {
+      return diff
+        .split(',')
+        .map((d) => d.trim().charAt(0).toUpperCase() + d.trim().slice(1))
+        .join(' + ');
+    }
     return diff.charAt(0).toUpperCase() + diff.slice(1);
   }
 
@@ -37,7 +43,7 @@
         <div class="section-header">
           <div>
             <h1 class="section-title">Select Your Class (Class 2 to Class 12)</h1>
-            <p class="section-subtitle">1,200 unique academic questions across Primary, Middle, Secondary & Senior Secondary wings</p>
+            <p class="section-subtitle">${(Lumina.questionBank || []).length.toLocaleString('en-US')} unique chapter-scoped academic questions across Primary, Middle, Secondary &amp; Senior Secondary wings</p>
           </div>
           <span class="pill-badge pill-badge--glow">Active: Class ${currentClass}</span>
         </div>
@@ -127,7 +133,7 @@
         <div class="glass-card section-block" style="background: linear-gradient(135deg, rgba(15, 23, 42, 0.72), rgba(30, 41, 96, 0.68)), url('./assets/images/sky-sanctuary-bg.jpg') center/cover;">
           <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--space-4); margin-bottom:var(--space-4);">
             <div>
-              <span class="pill-badge pill-badge--glow" style="margin-bottom:6px; color:#38bdf8;">Qwise 1,200-Question Bank</span>
+              <span class="pill-badge pill-badge--glow" style="margin-bottom:6px; color:#38bdf8;">Qwise ${(Lumina.questionBank || []).length.toLocaleString('en-US')}-Question Bank</span>
               <h1 style="font-family:var(--font-display); font-size:clamp(1.6rem, 3vw, 2.2rem); font-weight:800; color:#ffffff;">
                 Class ${classNum} Subjects (${allSubjects.length})
               </h1>
@@ -562,7 +568,9 @@
   }
 
   /* ========================================================================
-     Page 8: Quiz Setup Interface (Difficulty: easy/difficult/hard & Length: 5/6/10/15)
+     Page 8: Quiz Setup Interface
+     Supports Single or Multiple Chapters, All Difficulty Modes, Preset (5/6/10/15)
+     & Custom Question Counts — Start 3D Quiz Now is ALWAYS Enabled!
      ======================================================================== */
   function renderQuizInstructionsView(container, ctx, params = {}) {
     const studentId = ctx.currentAccount.studentId;
@@ -573,23 +581,61 @@
     const subjectId = classSubjects.some((s) => s.id === requestedSubjId) ? requestedSubjId : classSubjects[0].id;
     const subject = Lumina.getSubjectMeta(subjectId);
     const chapters = Lumina.getChaptersForClassSubject(classNum, subjectId);
-    let chapter = Lumina.getChapterById(classNum, subjectId, params.chapter);
+    const topicChapters = chapters.filter((c) => c.chapterFilter !== 'all');
+    const initialChapter = Lumina.getChapterById(classNum, subjectId, params.chapter);
 
+    // Support single chapter, multi-chapter (params.chapters = id1|id2), or all chapters
+    const selectedChapterIds = new Set();
+    if (params.chapters) {
+      String(params.chapters)
+        .split('|')
+        .map((id) => Lumina.getChapterById(classNum, subjectId, id.trim()))
+        .filter((ch) => ch && ch.chapterFilter !== 'all')
+        .forEach((ch) => selectedChapterIds.add(ch.id));
+    } else if (initialChapter && initialChapter.chapterFilter !== 'all') {
+      selectedChapterIds.add(initialChapter.id);
+    } else {
+      topicChapters.forEach((ch) => selectedChapterIds.add(ch.id));
+    }
+    if (selectedChapterIds.size === 0 && topicChapters.length > 0) {
+      selectedChapterIds.add(topicChapters[0].id);
+    }
+
+    const VALID_DIFF_MODES = ['easy', 'difficult', 'hard', 'easy,difficult', 'difficult,hard', 'all'];
     const rawDiffParam = String(params.difficulty || 'easy').toLowerCase();
-    let chosenDifficulty = ['easy', 'difficult', 'hard', 'all'].includes(rawDiffParam) ? rawDiffParam : 'easy';
+    let chosenDifficulty = VALID_DIFF_MODES.includes(rawDiffParam) ? rawDiffParam : 'easy';
 
     const savedDefaultCount = Number(state.settings.defaultQuestionCount) || 5;
-    let chosenCount = ALLOWED_QUIZ_LENGTHS.includes(Number(params.count))
-      ? Number(params.count)
+    const parsedParamCount = Number(params.count);
+    let chosenCount = Number.isInteger(parsedParamCount) && parsedParamCount >= 1 && parsedParamCount <= 60
+      ? parsedParamCount
       : ALLOWED_QUIZ_LENGTHS.includes(savedDefaultCount)
       ? savedDefaultCount
       : 5;
 
     let timerOn = Boolean(state.settings.timerEnabled);
 
+    function getActiveChapterFilterValue() {
+      if (selectedChapterIds.size === 0 || selectedChapterIds.size === topicChapters.length) {
+        return 'all';
+      }
+      return topicChapters
+        .filter((ch) => selectedChapterIds.has(ch.id))
+        .map((ch) => ch.chapterFilter);
+    }
+
+    function getSelectionHeading() {
+      if (selectedChapterIds.size === topicChapters.length) {
+        return chapters[0].title;
+      }
+      const chosenChaps = topicChapters.filter((ch) => selectedChapterIds.has(ch.id));
+      if (chosenChaps.length === 1) return chosenChaps[0].title;
+      return `${subject.name} (${chosenChaps.map((c) => c.title).join(' + ')})`;
+    }
+
     container.innerHTML = `
       <section class="stage-view stage-enter-3d">
-        <div class="glass-card" style="max-width:900px; margin:0 auto; padding:var(--space-6);">
+        <div class="glass-card" style="max-width:920px; margin:0 auto; padding:var(--space-6);">
           <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:var(--space-4);">
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <span class="pill-badge pill-badge--glow">Class ${classNum} • ${subject.name}</span>
@@ -598,32 +644,61 @@
             <button type="button" class="btn-glass btn-sm" id="btn-back-chapters">← Back to Units</button>
           </div>
 
-          <h1 style="font-family:var(--font-display); font-size:clamp(1.6rem, 3vw, 2.2rem); font-weight:800; margin-bottom:6px;" id="inst-quiz-heading">
-            ${escapeHtml(chapter.title)}
+          <h1 style="font-family:var(--font-display); font-size:clamp(1.55rem, 3vw, 2.15rem); font-weight:800; margin-bottom:6px;" id="inst-quiz-heading">
+            ${escapeHtml(getSelectionHeading())}
           </h1>
           <p style="color:var(--text-muted); font-size:0.86rem; margin-bottom:var(--space-5);">
             ${Lumina.QUESTION_SOURCE_LABEL}
           </p>
 
-          <!-- Scope / Chapter Selector -->
-          <div class="grid-2" style="margin-bottom:var(--space-5);">
+          <!-- Scope / Chapter Dropdown + Timer -->
+          <div class="grid-2" style="margin-bottom:var(--space-4);">
             <div class="form-group" style="margin-bottom:0;">
-              <label class="form-label" for="inst-chapter-select">Quiz Scope / Chapter</label>
+              <label class="form-label" for="inst-chapter-select">Quick Chapter / Unit Switcher</label>
               <select class="select-3d" id="inst-chapter-select">
-                ${chapters.map((ch) => `
-                  <option value="${escapeAttr(ch.id)}" ${ch.id === chapter.id ? 'selected' : ''}>
-                    ${escapeHtml(ch.title)} (${ch.questionCount} Qs)
-                  </option>
-                `).join('')}
+                ${chapters.map((ch) => {
+                  const isSelected = ch.chapterFilter === 'all'
+                    ? selectedChapterIds.size === topicChapters.length
+                    : selectedChapterIds.size === 1 && selectedChapterIds.has(ch.id);
+                  return `
+                    <option value="${escapeAttr(ch.id)}" ${isSelected ? 'selected' : ''}>
+                      ${escapeHtml(ch.title)} (${ch.questionCount} Qs)
+                    </option>
+                  `;
+                }).join('')}
               </select>
             </div>
 
             <div class="form-group" style="margin-bottom:0;">
-              <label class="form-label" for="inst-timer-select">Timer & Pacing</label>
+              <label class="form-label" for="inst-timer-select">Timer &amp; Pacing</label>
               <select class="select-3d" id="inst-timer-select">
                 <option value="timed" ${timerOn ? 'selected' : ''}>Timed Challenge (45s per question)</option>
                 <option value="relaxed" ${!timerOn ? 'selected' : ''}>Relaxed Practice (No countdown limit)</option>
               </select>
+            </div>
+          </div>
+
+          <!-- Interactive Single or Multi-Chapter Selector Chips -->
+          <div class="form-group" style="margin-bottom:var(--space-5);">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+              <span class="form-label" style="margin-bottom:0;">Select Specific Chapter(s) (Click One or Combine Multiple)</span>
+              <button type="button" class="btn-glass btn-sm" id="btn-toggle-all-chapters" style="padding:0.28rem 0.75rem; font-size:0.75rem;">
+                Select All Chapters
+              </button>
+            </div>
+            <div class="chapter-chip-grid" id="inst-chapter-chips" role="group" aria-label="Select one or more chapters">
+              ${topicChapters.map((ch) => {
+                const active = selectedChapterIds.has(ch.id);
+                return `
+                  <button type="button" class="chapter-select-chip ${active ? 'is-active' : ''}" data-chip-chap="${escapeAttr(ch.id)}" aria-pressed="${active ? 'true' : 'false'}">
+                    <div>
+                      <strong style="display:block; font-size:0.86rem; color:var(--text-primary);">${escapeHtml(ch.title)}</strong>
+                      <small style="font-size:0.72rem; color:var(--text-muted);">${ch.questionCount} Qs • Easy / Difficult / Hard</small>
+                    </div>
+                    <span class="chapter-chip-check" aria-hidden="true">${active ? '✓' : ''}</span>
+                  </button>
+                `;
+              }).join('')}
             </div>
           </div>
 
@@ -635,7 +710,9 @@
                 { id: 'easy', label: 'Easy' },
                 { id: 'difficult', label: 'Difficult' },
                 { id: 'hard', label: 'Hard' },
-                { id: 'all', label: 'All Levels (Full Subject)' }
+                { id: 'easy,difficult', label: 'Easy + Difficult' },
+                { id: 'difficult,hard', label: 'Difficult + Hard' },
+                { id: 'all', label: 'All Levels' }
               ].map((d) => `
                 <button type="button" class="segmented-tab ${d.id === chosenDifficulty ? 'is-active' : ''}" data-diff="${d.id}">
                   ${d.label}
@@ -644,11 +721,11 @@
             </div>
           </div>
 
-          <!-- Quiz Length Selection: 5, 6, 10, 15 Questions -->
+          <!-- Quiz Length Selection: 5, 6, 10, 15 Questions + Custom Count -->
           <div class="form-group" style="margin-bottom:var(--space-5);">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
               <span class="form-label" style="margin-bottom:0;">Select Number of Questions</span>
-              <span class="pill-badge" id="inst-pool-badge">Available: --</span>
+              <span class="pill-badge pill-badge--glow" id="inst-pool-badge">Available: --</span>
             </div>
             <div class="quiz-length-grid" role="radiogroup" aria-label="Select number of questions">
               ${ALLOWED_QUIZ_LENGTHS.map((len) => `
@@ -658,17 +735,36 @@
                 </button>
               `).join('')}
             </div>
+            <div class="custom-qcount-row">
+              <div>
+                <strong style="font-size:0.84rem; display:block;">Want a Custom Number of Questions?</strong>
+                <small style="color:var(--text-muted); font-size:0.75rem;">Pick 5, 6, 10, or 15 above, or enter any exact number (e.g. 8, 12, 20, 30):</small>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <label for="inst-custom-qcount" class="sr-only">Custom number of questions</label>
+                <input
+                  id="inst-custom-qcount"
+                  class="input-3d"
+                  type="number"
+                  min="1"
+                  max="60"
+                  value="${chosenCount}"
+                  style="width:96px; min-height:40px; padding:0.35rem 0.65rem; text-align:center; font-weight:800;"
+                />
+                <span style="font-size:0.82rem; font-weight:700; color:var(--text-secondary);">Questions</span>
+              </div>
+            </div>
           </div>
 
-          <!-- Friendly Availability / Scoring Briefing -->
+          <!-- Live Selection Summary -->
           <div id="inst-availability-notice" style="margin-bottom:var(--space-4);"></div>
 
           <div class="glass-card" style="background:var(--surface-input); margin-bottom:var(--space-6);">
             <h2 style="font-family:var(--font-display); font-size:1.05rem; margin-bottom:10px;">Scoring &amp; Personalized Certificate Rules</h2>
             <ul style="display:grid; gap:8px; font-size:0.86rem; color:var(--text-secondary);">
               <li>✦ <strong>Dynamic Scoring</strong> — Correct answer: <strong>+1 point</strong> | Incorrect or Skipped: <strong>0 points</strong>.</li>
-              <li>✦ <strong>Strict Class &amp; Subject Accuracy</strong> — Questions come exclusively from Class ${classNum} ${subject.name} without repeating.</li>
-              <li>✦ <strong>100% All-Correct Certificate Rule</strong> — You earn your official Qwise Certificate <strong>only when every question is answered correctly (100%)</strong>! Otherwise you will be reminded to retry for perfection (or take the <button type="button" class="breadcrumb-link" data-nav="challenge" style="text-decoration:underline; font-weight:700;">15-Q Multi-Subject Challenge</button> for a Progress &amp; Thinking Certificate).</li>
+              <li>✦ <strong>100% Strict Chapter &amp; Level Match</strong> — Every question comes exclusively from your selected Class ${classNum} ${subject.name} chapter(s) and difficulty level(s).</li>
+              <li>✦ <strong>100% All-Correct Certificate Rule</strong> — You earn your official Qwise Certificate <strong>only when every question is answered correctly (100%)</strong>! (Or try the <button type="button" class="breadcrumb-link" data-nav="challenge" style="text-decoration:underline; font-weight:700;">15-Q Multi-Subject Challenge</button> for a Progress &amp; Thinking Certificate.)</li>
             </ul>
           </div>
 
@@ -686,76 +782,128 @@
     const poolBadgeEl = container.querySelector('#inst-pool-badge');
     const noticeEl = container.querySelector('#inst-availability-notice');
     const startBtn = container.querySelector('#btn-begin-3d-quiz');
+    const chapterSelectEl = container.querySelector('#inst-chapter-select');
+    const toggleAllChapsBtn = container.querySelector('#btn-toggle-all-chapters');
+    const customCountInput = container.querySelector('#inst-custom-qcount');
 
     function refreshAvailabilityState() {
-      headingEl.textContent = chapter.title;
+      headingEl.textContent = getSelectionHeading();
+      const chapterFilterVal = getActiveChapterFilterValue();
+
       const available = Lumina.getAvailableQuestionCount({
         studentClass: classNum,
         subject: subject.name,
-        chapter: chapter.chapterFilter,
+        chapter: chapterFilterVal,
         difficulty: chosenDifficulty
       });
 
+      const effectiveCount = Math.max(1, Math.min(chosenCount, available || chosenCount));
       poolBadgeEl.textContent = `${available} Unique Questions Ready`;
 
-      if (available < chosenCount) {
-        startBtn.disabled = true;
+      // Start 3D Quiz Now is ALWAYS enabled whenever questions exist (every class/subject/chapter/difficulty has >=15!)
+      startBtn.disabled = available === 0;
+
+      if (toggleAllChapsBtn) {
+        toggleAllChapsBtn.textContent =
+          selectedChapterIds.size === topicChapters.length ? '✓ All Chapters Active' : 'Select All Chapters';
+      }
+
+      if (chosenCount > available && available > 0) {
         noticeEl.innerHTML = `
-          <div class="glass-card" style="border-color: rgba(251, 191, 36, 0.6); background: rgba(251, 191, 36, 0.11); padding: var(--space-4);">
-            <strong style="display:block; color: var(--color-yellow-bright); margin-bottom:4px;">
-              ✦ More Questions Are Being Added for This Exact Filter
+          <div class="glass-card" style="border-color: rgba(56, 189, 248, 0.55); background: rgba(56, 189, 248, 0.11); padding: var(--space-3) var(--space-4);">
+            <strong style="display:block; color: var(--color-cyan); font-size:0.88rem;">
+              ✦ Ready to Launch ${effectiveCount} Questions! (All ${available} matching questions in ${escapeHtml(getSelectionHeading())} • ${escapeHtml(formatDiffLabel(chosenDifficulty))})
             </strong>
-            <p style="font-size:0.86rem; color:var(--text-secondary); margin-bottom:10px;">
-              Class ${classNum} ${escapeHtml(subject.name)} (${escapeHtml(chapter.title)} • ${formatDiffLabel(chosenDifficulty)}) currently has <strong>${available}</strong> unique questions, and Qwise never mixes other classes or difficulty levels silently.
-            </p>
-            <div style="display:flex; flex-wrap:wrap; gap:8px;">
-              ${available >= 5 ? `<button type="button" class="btn-glass btn-sm" id="quick-fix-5q">Use 5 Questions</button>` : ''}
-              <button type="button" class="btn-3d btn-sm" id="quick-fix-full-pool">Switch to Complete ${escapeHtml(subject.name)} Pool (All Levels)</button>
-            </div>
           </div>
         `;
-        noticeEl.querySelector('#quick-fix-5q')?.addEventListener('click', () => {
-          chosenCount = 5;
-          syncPills();
-          refreshAvailabilityState();
-        });
-        noticeEl.querySelector('#quick-fix-full-pool')?.addEventListener('click', () => {
-          chapter = chapters[0];
-          container.querySelector('#inst-chapter-select').value = chapter.id;
-          chosenDifficulty = 'all';
-          syncPills();
-          refreshAvailabilityState();
-        });
       } else {
-        startBtn.disabled = false;
-        noticeEl.innerHTML = '';
+        noticeEl.innerHTML = `
+          <div class="glass-card" style="border-color: rgba(52, 211, 153, 0.45); background: rgba(16, 185, 129, 0.09); padding: var(--space-3) var(--space-4);">
+            <strong style="display:block; color: var(--color-mint); font-size:0.86rem;">
+              ✓ Ready! ${effectiveCount} Unique Questions strictly from ${escapeHtml(getSelectionHeading())} • ${escapeHtml(formatDiffLabel(chosenDifficulty))}
+            </strong>
+          </div>
+        `;
       }
     }
 
-    function syncPills() {
+    function syncControls() {
       container.querySelectorAll('[data-diff]').forEach((b) => {
         b.classList.toggle('is-active', b.dataset.diff === chosenDifficulty);
       });
       container.querySelectorAll('[data-qlen]').forEach((b) => {
         b.classList.toggle('is-active', Number(b.dataset.qlen) === chosenCount);
       });
+      if (customCountInput && Number(customCountInput.value) !== chosenCount) {
+        customCountInput.value = String(chosenCount);
+      }
+      container.querySelectorAll('[data-chip-chap]').forEach((chip) => {
+        const isAct = selectedChapterIds.has(chip.dataset.chipChap);
+        chip.classList.toggle('is-active', isAct);
+        chip.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+        const checkEl = chip.querySelector('.chapter-chip-check');
+        if (checkEl) checkEl.textContent = isAct ? '✓' : '';
+      });
+      if (chapterSelectEl) {
+        if (selectedChapterIds.size === topicChapters.length) {
+          chapterSelectEl.value = chapters[0].id;
+        } else if (selectedChapterIds.size === 1) {
+          chapterSelectEl.value = Array.from(selectedChapterIds)[0];
+        }
+      }
     }
 
+    syncControls();
     refreshAvailabilityState();
 
     container.querySelector('#btn-back-chapters')?.addEventListener('click', () => {
       ctx.navigate('chapters', { class: classNum, subject: subjectId });
     });
 
-    container.querySelector('#inst-chapter-select')?.addEventListener('change', (e) => {
-      chapter = Lumina.getChapterById(classNum, subjectId, e.target.value);
+    chapterSelectEl?.addEventListener('change', (e) => {
+      const picked = Lumina.getChapterById(classNum, subjectId, e.target.value);
+      selectedChapterIds.clear();
+      if (!picked || picked.chapterFilter === 'all') {
+        topicChapters.forEach((ch) => selectedChapterIds.add(ch.id));
+      } else {
+        selectedChapterIds.add(picked.id);
+      }
+      syncControls();
       refreshAvailabilityState();
+    });
+
+    toggleAllChapsBtn?.addEventListener('click', () => {
+      selectedChapterIds.clear();
+      topicChapters.forEach((ch) => selectedChapterIds.add(ch.id));
+      syncControls();
+      refreshAvailabilityState();
+    });
+
+    container.querySelectorAll('[data-chip-chap]').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const id = chip.dataset.chipChap;
+        // If all chapters were selected and user clicks one specific chip, focus exclusively on that chapter first!
+        if (selectedChapterIds.size === topicChapters.length && topicChapters.length > 1) {
+          selectedChapterIds.clear();
+          selectedChapterIds.add(id);
+        } else if (selectedChapterIds.has(id)) {
+          if (selectedChapterIds.size > 1) {
+            selectedChapterIds.delete(id);
+          } else {
+            ctx.toast('At least one chapter must stay selected!');
+          }
+        } else {
+          selectedChapterIds.add(id);
+        }
+        syncControls();
+        refreshAvailabilityState();
+      });
     });
 
     container.querySelectorAll('[data-diff]').forEach((btn) => {
       btn.addEventListener('click', () => {
         chosenDifficulty = btn.dataset.diff;
-        syncPills();
+        syncControls();
         refreshAvailabilityState();
       });
     });
@@ -763,9 +911,20 @@
     container.querySelectorAll('[data-qlen]').forEach((btn) => {
       btn.addEventListener('click', () => {
         chosenCount = Number(btn.dataset.qlen);
-        syncPills();
+        syncControls();
         refreshAvailabilityState();
       });
+    });
+
+    customCountInput?.addEventListener('input', (e) => {
+      const val = parseInt(e.target.value, 10);
+      if (Number.isInteger(val) && val >= 1) {
+        chosenCount = Math.min(60, val);
+        container.querySelectorAll('[data-qlen]').forEach((b) => {
+          b.classList.toggle('is-active', Number(b.dataset.qlen) === chosenCount);
+        });
+        refreshAvailabilityState();
+      }
     });
 
     container.querySelector('#inst-timer-select')?.addEventListener('change', (e) => {
@@ -773,14 +932,24 @@
     });
 
     startBtn?.addEventListener('click', () => {
-      ctx.navigate('quiz', {
+      const isAllChaps = selectedChapterIds.size === topicChapters.length;
+      const chosenChapList = topicChapters.filter((ch) => selectedChapterIds.has(ch.id));
+      const navParams = {
         class: classNum,
         subject: subjectId,
-        chapter: chapter.id,
         difficulty: chosenDifficulty,
         count: chosenCount,
         timed: timerOn ? '1' : '0'
-      });
+      };
+      if (isAllChaps) {
+        navParams.chapter = chapters[0].id;
+      } else if (chosenChapList.length === 1) {
+        navParams.chapter = chosenChapList[0].id;
+      } else {
+        navParams.chapter = chosenChapList[0].id;
+        navParams.chapters = chosenChapList.map((c) => c.id).join('|');
+      }
+      ctx.navigate('quiz', navParams);
     });
   }
 
@@ -800,6 +969,7 @@
     let selectionResult;
     let subject = classSubjects[0];
     let chapter = null;
+    let selectedTopicChapters = [];
     let difficulty = 'easy';
     let chosenSubjectMetas = [];
 
@@ -825,16 +995,30 @@
       subject = Lumina.getSubjectMeta(subjectId);
       chapter = Lumina.getChapterById(classNum, subjectId, params.chapter);
 
+      if (params.chapters) {
+        selectedTopicChapters = String(params.chapters)
+          .split('|')
+          .map((id) => Lumina.getChapterById(classNum, subjectId, id.trim()))
+          .filter((ch) => ch && ch.chapterFilter !== 'all');
+      }
+
+      const chapterFilterArg = selectedTopicChapters.length > 1
+        ? selectedTopicChapters.map((c) => c.chapterFilter)
+        : chapter.chapterFilter;
+
       const rawDiff = String(params.difficulty || 'easy').toLowerCase();
-      difficulty = ['easy', 'difficult', 'hard', 'all'].includes(rawDiff) ? rawDiff : 'easy';
-      const requestedCount = ALLOWED_QUIZ_LENGTHS.includes(Number(params.count))
-        ? Number(params.count)
+      const validDiffs = ['easy', 'difficult', 'hard', 'easy,difficult', 'difficult,hard', 'all'];
+      difficulty = validDiffs.includes(rawDiff) ? rawDiff : 'easy';
+
+      const rawCount = parseInt(params.count, 10);
+      const requestedCount = Number.isInteger(rawCount) && rawCount >= 1
+        ? Math.min(60, rawCount)
         : 5;
 
       selectionResult = Lumina.getQuizQuestions({
         studentClass: classNum,
         subject: subject.name,
-        chapter: chapter.chapterFilter,
+        chapter: chapterFilterArg,
         difficulty,
         questionCount: requestedCount
       });
@@ -874,6 +1058,8 @@
 
     const headerTitle = isMixedChallenge
       ? `Class ${classNum} Multi-Subject Challenge (${chosenSubjectMetas.map((s) => s.name).join(' • ')})`
+      : selectedTopicChapters.length > 1
+      ? `${subject.name}: ${selectedTopicChapters.map((c) => c.title).join(' + ')}`
       : chapter.title;
 
     container.innerHTML = `
@@ -1005,6 +1191,7 @@
           <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
             <span class="pill-badge">Question ${idx + 1} of ${totalQuestions} • ${formatDiffLabel(q.difficulty)}</span>
             <span class="pill-badge" style="border-color:${qSubjMeta.color}; color:${qSubjMeta.color};">Class ${q.class} • ${escapeHtml(q.subject)}</span>
+            ${q.chapter ? `<span class="pill-badge pill-badge--glow">${escapeHtml(q.chapter)}</span>` : ''}
           </div>
           <div style="display:flex; gap:6px; align-items:center;">
             <span style="font-family:var(--font-mono); font-size:0.72rem; color:var(--text-muted);">${escapeHtml(q.id)}</span>
@@ -1161,9 +1348,12 @@
           items
         });
       } else {
-        const quizTitle = chapter.chapterFilter === 'all'
+        const displayChapterTitle = selectedTopicChapters.length > 1
+          ? selectedTopicChapters.map((c) => c.title).join(' + ')
+          : chapter.title;
+        const quizTitle = chapter.chapterFilter === 'all' && selectedTopicChapters.length <= 1
           ? `${subject.name} Challenge`
-          : `${subject.name}: ${chapter.title}`;
+          : `${subject.name}: ${displayChapterTitle}`;
 
         savedAttempt = Lumina.saveQuizAttempt(studentId, {
           mode: 'standard',
@@ -1173,8 +1363,8 @@
           subjectId: subject.id,
           subjectName: subject.name,
           chapterId: chapter.id,
-          chapterTitle: chapter.title,
-          difficulty: formatDiffLabel(difficulty),
+          chapterTitle: displayChapterTitle,
+          difficulty,
           totalQuestions,
           correctCount,
           wrongCount,
