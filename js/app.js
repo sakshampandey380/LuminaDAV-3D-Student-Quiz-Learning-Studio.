@@ -31,6 +31,16 @@
         onRoute: (route, params) => this.handleRoute(route, params)
       });
 
+      Lumina.onLanguageChanged = () => {
+        this.refreshTopbar();
+        const reloader = Lumina.getActiveQuizLanguageReloader?.();
+        if (this.router.currentRoute === 'quiz' && typeof reloader === 'function') {
+          reloader();
+        } else {
+          this.handleRoute(this.router.currentRoute, this.router.currentParams);
+        }
+      };
+
       this.refreshTopbar();
 
       if (!window.location.hash && this.currentAccount) {
@@ -52,12 +62,14 @@
           return list;
         },
         navigate: (route, params, replace) => this.router.navigate(route, params, replace),
-        onAuthenticated: (account, welcomeMsg) => {
+        onAuthenticated: (account, welcomeMsg, skipRedirect = false) => {
           this.currentAccount = account;
           this.applyThemeAndMotion();
           this.refreshTopbar();
           if (welcomeMsg) this.toast(welcomeMsg);
-          this.router.navigate('dashboard');
+          if (!skipRedirect) {
+            this.router.navigate('dashboard');
+          }
         },
         refreshAccount: (updated) => {
           if (updated) this.currentAccount = updated;
@@ -119,9 +131,12 @@
       if (!isAuth) {
         this.topbarCenterEl.style.visibility = 'hidden';
         this.topbarActionsEl.innerHTML = `
-          <button type="button" class="btn-glass btn-sm" id="topbar-theme-btn" title="Switch 3D Visual Theme">🎨 Theme</button>
-          <button type="button" class="btn-glass btn-sm" data-nav="login">Log In</button>
-          <button type="button" class="btn-3d btn-sm" data-nav="signup">Sign Up</button>
+          ${Lumina.buildLanguageDropdownMarkup ? Lumina.buildLanguageDropdownMarkup('topbar') : ''}
+          <button type="button" class="btn-glass btn-sm" data-nav="demo">${escapeHtml(Lumina.t ? Lumina.t('instantDemo', 'Instant Demo') : 'Instant Demo')}</button>
+          <button type="button" class="btn-glass btn-sm" data-nav="contact">${escapeHtml(Lumina.t ? Lumina.t('contactUs', 'Contact Us') : 'Contact Us')}</button>
+          <button type="button" class="btn-glass btn-sm" id="topbar-theme-btn" title="Switch 3D Visual Theme">🎨</button>
+          <button type="button" class="btn-glass btn-sm" data-nav="login">${escapeHtml(Lumina.t ? Lumina.t('logIn', 'Log In') : 'Log In')}</button>
+          <button type="button" class="btn-3d btn-sm" data-nav="signup">${escapeHtml(Lumina.t ? Lumina.t('signUp', 'Sign Up') : 'Sign Up')}</button>
         `;
         if (this.sidebarProfileEl) this.sidebarProfileEl.innerHTML = '';
       } else {
@@ -130,10 +145,11 @@
         const av = Lumina.getAvatarById(this.currentAccount.avatarId);
 
         this.topbarActionsEl.innerHTML = `
-          <span class="pill-badge pill-badge--streak topbar-streak-pill" title="Daily Learning Streak">🔥 ${progress.streak.current}d</span>
-          <span class="pill-badge pill-badge--glow topbar-xp-pill" title="Total XP & Level">Lvl ${progress.level} • ${progress.xp} XP</span>
+          ${Lumina.buildLanguageDropdownMarkup ? Lumina.buildLanguageDropdownMarkup('topbar') : ''}
+          <span class="pill-badge pill-badge--streak topbar-streak-pill" title="Daily Learning Streak" data-no-translate="true">🔥 ${progress.streak.current}d</span>
+          <span class="pill-badge pill-badge--glow topbar-xp-pill" title="Total XP & Level" data-no-translate="true">Lvl ${progress.level} • ${progress.xp} XP</span>
           <button type="button" class="btn-glass btn-sm" id="topbar-theme-btn" title="Switch 3D Visual Theme" aria-label="Switch visual theme" style="padding:0.4rem 0.65rem;">🎨</button>
-          <button type="button" class="btn-glass btn-sm" data-nav="profile" style="padding:4px 8px;" aria-label="Open Student Profile">
+          <button type="button" class="btn-glass btn-sm" data-nav="profile" style="padding:4px 8px;" aria-label="Open Student Profile" data-no-translate="true">
             <span style="width:26px; height:26px; display:inline-flex;">${av.svg}</span>
             <span class="topbar-profile-name">${escapeHtml(this.currentAccount.fullName.split(' ')[0])}</span>
           </button>
@@ -141,21 +157,25 @@
 
         if (this.sidebarProfileEl) {
           const activeClass = Lumina.getStudentState(this.currentAccount.studentId)?.selectedClass || this.currentAccount.classNum;
+          const clsLabel = Lumina.t ? Lumina.t('classLabel', 'Class') : 'Class';
+          const logoutLabel = Lumina.t ? Lumina.t('logOut', 'Log Out / Switch Scholar') : 'Log Out / Switch Scholar';
           this.sidebarProfileEl.innerHTML = `
             <div class="glass-card" style="padding:12px; display:flex; align-items:center; gap:10px; margin-bottom:10px;">
               <span style="width:36px; height:36px; flex-shrink:0;">${av.svg}</span>
               <div style="overflow:hidden;">
-                <strong style="display:block; font-size:0.86rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(this.currentAccount.fullName)}</strong>
-                <small style="color:var(--text-muted); font-size:0.74rem;">Class ${activeClass} • ${escapeHtml(this.currentAccount.cardCode)}</small>
+                <strong style="display:block; font-size:0.86rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" data-no-translate="true">${escapeHtml(this.currentAccount.fullName)}</strong>
+                <small style="color:var(--text-muted); font-size:0.74rem;" data-no-translate="true">${escapeHtml(clsLabel)} ${activeClass} • ${escapeHtml(this.currentAccount.cardCode)}</small>
               </div>
             </div>
-            <button type="button" class="btn-glass btn-sm" id="sidebar-logout-btn" style="width:100%;">Log Out / Switch Scholar</button>
+            <button type="button" class="btn-glass btn-sm" id="sidebar-logout-btn" style="width:100%;">${escapeHtml(logoutLabel)}</button>
           `;
           this.sidebarProfileEl.querySelector('#sidebar-logout-btn')?.addEventListener('click', () => {
             this.getContext().logoutToRoute('welcome');
           });
         }
       }
+
+      Lumina.attachLanguageDropdownHandlers?.(this.topbarActionsEl, this.currentAccount?.studentId || null);
 
       this.topbarActionsEl.querySelector('#topbar-theme-btn')?.addEventListener('click', () => {
         this.cycleTheme();
@@ -166,6 +186,7 @@
       const navGroupMap = {
         dashboard: 'dashboard',
         classes: 'classes',
+        demo: 'demo',
         subjects: 'subjects',
         challenge: 'challenge',
         chapters: 'subjects',
@@ -176,7 +197,9 @@
         history: 'history',
         certificates: 'certificates',
         achievements: 'achievements',
+        feedback: 'feedback',
         profile: 'profile',
+        contact: 'contact',
         settings: 'settings'
       };
       const activeKey = navGroupMap[route] || route;
@@ -218,6 +241,9 @@
         case 'login':
           Lumina.renderLoginView(this.stageEl, ctx, params);
           break;
+        case 'demo':
+          Lumina.renderInstantDemoView(this.stageEl, ctx, params);
+          break;
         case 'dashboard':
           Lumina.renderDashboardView(this.stageEl, ctx);
           break;
@@ -254,8 +280,14 @@
         case 'achievements':
           Lumina.renderAchievementsView(this.stageEl, ctx);
           break;
+        case 'feedback':
+          Lumina.renderFeedbackAchievementsView(this.stageEl, ctx);
+          break;
         case 'profile':
           Lumina.renderProfileView(this.stageEl, ctx);
+          break;
+        case 'contact':
+          Lumina.renderContactUsView(this.stageEl, ctx);
           break;
         case 'settings':
           Lumina.renderSettingsView(this.stageEl, ctx);
@@ -264,6 +296,7 @@
           Lumina.renderDashboardView(this.stageEl, ctx);
       }
 
+      Lumina.syncShellAndTranslateStage?.(this.stageEl);
       this.announce(`Navigated to ${route} page`);
     }
 

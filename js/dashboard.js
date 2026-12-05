@@ -313,6 +313,9 @@
         <!-- MY CERTIFICATES Section -->
         ${Lumina.buildDashboardCertificatesSection(studentId, 3)}
 
+        <!-- FEEDBACK & ACHIEVEMENTS Showcase Preview -->
+        ${Lumina.buildDashboardFeedbackPreviewSection ? Lumina.buildDashboardFeedbackPreviewSection(studentId) : ''}
+
         <div class="section-block">
           <div class="section-header">
             <div>
@@ -335,6 +338,7 @@
 
     Lumina.attachHangingIdInteractions(container);
     Lumina.attachCertificateActionHandlers(container, ctx);
+    Lumina.hydrateFeedbackMediaElements?.(container);
 
     container.querySelector('#dash-quick-class')?.addEventListener('change', (e) => {
       const nextClass = Number(e.target.value);

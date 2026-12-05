@@ -11,20 +11,34 @@
 
   const DEFAULT_STUDENT_SETTINGS = {
     theme: 'nebula',
+    language: 'en',
     reducedMotion: false,
     soundEffects: true,
     timerEnabled: true,
     defaultQuestionCount: 5
   };
 
+  function normalizeDifficultyValue(raw) {
+    const s = String(raw || 'easy').trim();
+    const low = s.toLowerCase();
+    if (low === 'easy') return 'easy';
+    if (low === 'medium' || low === 'difficult' || low === 'intermediate') return 'medium';
+    if (low === 'hard') return 'hard';
+    if (low.includes('mixed')) return 'Easy • Medium • Hard';
+    return 'easy';
+  }
+
   function getFreshRootStore() {
     return {
-      version: 2,
+      version: 3,
       nextCertSeq: 1,
       accounts: [],
       studentData: {},
+      feedbackPosts: [],
+      contactQueries: [],
       globalSettings: {
         theme: 'nebula',
+        language: 'en',
         reducedMotion: false
       }
     };
@@ -54,13 +68,40 @@
       if (!raw) return getFreshRootStore();
       const parsed = JSON.parse(raw);
       if (!parsed || typeof parsed !== 'object') return getFreshRootStore();
+      const studentData = parsed.studentData && typeof parsed.studentData === 'object' ? parsed.studentData : {};
+      // Non-destructively migrate any legacy 'difficult' labels to 'medium'
+      Object.values(studentData).forEach((sd) => {
+        if (Array.isArray(sd?.attempts)) {
+          sd.attempts.forEach((att) => {
+            att.difficulty = normalizeDifficultyValue(att.difficulty);
+            if (att.thinkingTiers && att.thinkingTiers.difficult && !att.thinkingTiers.medium) {
+              att.thinkingTiers.medium = att.thinkingTiers.difficult;
+              delete att.thinkingTiers.difficult;
+            }
+            if (Array.isArray(att.items)) {
+              att.items.forEach((it) => {
+                it.difficulty = normalizeDifficultyValue(it.difficulty);
+              });
+            }
+          });
+        }
+        if (Array.isArray(sd?.certificates)) {
+          sd.certificates.forEach((c) => {
+            c.difficulty = normalizeDifficultyValue(c.difficulty);
+          });
+        }
+      });
+
       return {
-        version: 2,
+        version: 3,
         nextCertSeq: Math.max(1, Number(parsed.nextCertSeq) || 1),
         accounts: Array.isArray(parsed.accounts) ? parsed.accounts : [],
-        studentData: parsed.studentData && typeof parsed.studentData === 'object' ? parsed.studentData : {},
+        studentData,
+        feedbackPosts: Array.isArray(parsed.feedbackPosts) ? parsed.feedbackPosts : [],
+        contactQueries: Array.isArray(parsed.contactQueries) ? parsed.contactQueries : [],
         globalSettings: {
           theme: parsed.globalSettings?.theme || 'nebula',
+          language: parsed.globalSettings?.language || 'en',
           reducedMotion: Boolean(parsed.globalSettings?.reducedMotion)
         }
       };
@@ -123,7 +164,9 @@
       section: String(accountInput.section || 'A').trim().toUpperCase().slice(0, 2) || 'A',
       schoolName: String(accountInput.schoolName || 'Qwise DAV Academy').trim() || 'Qwise DAV Academy',
       avatarId: accountInput.avatarId || 'astro-bot',
+      profilePhotoMediaId: accountInput.profilePhotoMediaId || '',
       strapColor: accountInput.strapColor || '#3b5bdb',
+      preferredLanguage: accountInput.preferredLanguage || store.globalSettings.language || 'en',
       authMethod: accountInput.authMethod || 'password',
       credentialSalt: accountInput.credentialSalt || '',
       credentialHash: accountInput.credentialHash || '',
@@ -134,6 +177,7 @@
     store.accounts.push(account);
     store.studentData[studentId] = getFreshStudentData(classNum);
     store.studentData[studentId].settings.theme = store.globalSettings.theme || 'nebula';
+    store.studentData[studentId].settings.language = store.globalSettings.language || 'en';
     store.studentData[studentId].settings.reducedMotion = Boolean(store.globalSettings.reducedMotion);
 
     writeStore(store);
@@ -239,7 +283,9 @@
       section: updates.section !== undefined ? String(updates.section).trim().toUpperCase().slice(0, 2) || 'A' : current.section,
       schoolName: updates.schoolName !== undefined ? String(updates.schoolName).trim() || 'Qwise DAV Academy' : current.schoolName,
       avatarId: updates.avatarId || current.avatarId,
-      strapColor: updates.strapColor || current.strapColor
+      profilePhotoMediaId: updates.profilePhotoMediaId !== undefined ? updates.profilePhotoMediaId : (current.profilePhotoMediaId || ''),
+      strapColor: updates.strapColor || current.strapColor,
+      preferredLanguage: updates.preferredLanguage || current.preferredLanguage || 'en'
     };
 
     if (!store.studentData[studentId]) {
@@ -287,6 +333,13 @@
     }
     if (partialSettings.theme) {
       store.globalSettings.theme = partialSettings.theme;
+    }
+    if (partialSettings.language) {
+      store.globalSettings.language = partialSettings.language;
+      if (studentId) {
+        const accIdx = store.accounts.findIndex((a) => a.studentId === studentId);
+        if (accIdx !== -1) store.accounts[accIdx].preferredLanguage = partialSettings.language;
+      }
     }
     if (partialSettings.reducedMotion !== undefined) {
       store.globalSettings.reducedMotion = Boolean(partialSettings.reducedMotion);
@@ -337,7 +390,7 @@
   function evaluateThinkingAndSubjectBreakdown(items = [], selectedSubjects = [], timeTakenSec = 0) {
     const tiers = {
       easy: { total: 0, correct: 0, weight: 1.0, label: 'Foundational Recall' },
-      difficult: { total: 0, correct: 0, weight: 1.3, label: 'Analytical Application' },
+      medium: { total: 0, correct: 0, weight: 1.3, label: 'Analytical Application' },
       hard: { total: 0, correct: 0, weight: 1.6, label: 'Critical & Creative Thinking' }
     };
 
@@ -347,7 +400,8 @@
     });
 
     items.forEach((it) => {
-      const diffKey = String(it.difficulty || 'easy').toLowerCase();
+      const rawKey = String(it.difficulty || 'easy').toLowerCase();
+      const diffKey = rawKey === 'difficult' ? 'medium' : rawKey;
       const bucket = tiers[diffKey] || tiers.easy;
       bucket.total += 1;
       const isRight = it.selectedIndex !== null && it.selectedIndex !== undefined && it.selectedIndex === it.correctIndex;
@@ -409,10 +463,10 @@
           total: tiers.easy.total,
           pct: tiers.easy.total > 0 ? Math.round((tiers.easy.correct / tiers.easy.total) * 100) : 0
         },
-        difficult: {
-          correct: tiers.difficult.correct,
-          total: tiers.difficult.total,
-          pct: tiers.difficult.total > 0 ? Math.round((tiers.difficult.correct / tiers.difficult.total) * 100) : 0
+        medium: {
+          correct: tiers.medium.correct,
+          total: tiers.medium.total,
+          pct: tiers.medium.total > 0 ? Math.round((tiers.medium.correct / tiers.medium.total) * 100) : 0
         },
         hard: {
           correct: tiers.hard.correct,
@@ -490,8 +544,8 @@
     const timeTakenSec = Number(attemptPayload.timeTakenSec) || 0;
     const cognitive = evaluateThinkingAndSubjectBreakdown(items, selectedSubjects, timeTakenSec);
 
-    const diffNorm = String(attemptPayload.difficulty || 'easy').toLowerCase();
-    const diffMultiplier = mode === 'mixed-challenge' ? 1.4 : diffNorm === 'hard' ? 1.35 : diffNorm === 'difficult' ? 1.15 : 1;
+    const diffNorm = normalizeDifficultyValue(attemptPayload.difficulty).toLowerCase();
+    const diffMultiplier = mode === 'mixed-challenge' ? 1.4 : diffNorm === 'hard' ? 1.35 : diffNorm === 'medium' ? 1.15 : 1;
     const earnedXp = Math.round((25 + correctCount * 15 + (allCorrect ? 40 : 0)) * diffMultiplier);
 
     const record = {
@@ -504,7 +558,7 @@
       subjectName: attemptPayload.subjectName,
       chapterId: attemptPayload.chapterId,
       chapterTitle: attemptPayload.chapterTitle,
-      difficulty: attemptPayload.difficulty || 'easy',
+      difficulty: normalizeDifficultyValue(attemptPayload.difficulty),
       totalQuestions,
       correctCount,
       wrongCount,
@@ -797,7 +851,9 @@
           streak: state.streak,
           unlockedAchievements: state.unlockedAchievements,
           certificates: state.certificates,
-          attempts: state.attempts
+          attempts: state.attempts,
+          feedbackPosts: getStudentFeedback(studentId),
+          contactQueries: getStudentContactQueries(studentId)
         }
       },
       null,
@@ -805,7 +861,259 @@
     );
   }
 
+  /* ========================================================================
+     IndexedDB Media Vault (Videos & Images up to 50 MB) + Feedback & Contact DB
+     ======================================================================== */
+  const MEDIA_DB_NAME = 'qwise_3d_media_vault_v1';
+  const MEDIA_STORE_NAME = 'media_blobs';
+  const memoryMediaFallback = new Map();
+
+  function openMediaVaultDb() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) {
+        resolve(null);
+        return;
+      }
+      const req = window.indexedDB.open(MEDIA_DB_NAME, 1);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains(MEDIA_STORE_NAME)) {
+          db.createObjectStore(MEDIA_STORE_NAME, { keyPath: 'mediaId' });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function saveMediaBlob(studentId, fileOrBlob, kind = 'image') {
+    if (!studentId) throw new Error('Authentication required to upload media.');
+    if (!fileOrBlob) return null;
+    const mediaId = `med_${kind}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+    const record = {
+      mediaId,
+      ownerStudentId: studentId,
+      kind,
+      mimeType: fileOrBlob.type || (kind === 'video' ? 'video/mp4' : 'image/jpeg'),
+      name: fileOrBlob.name || `${mediaId}`,
+      size: Number(fileOrBlob.size) || 0,
+      blob: fileOrBlob,
+      createdAt: new Date().toISOString()
+    };
+
+    try {
+      const db = await openMediaVaultDb();
+      if (db) {
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(MEDIA_STORE_NAME, 'readwrite');
+          tx.objectStore(MEDIA_STORE_NAME).put(record);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error);
+        });
+        db.close();
+        return { mediaId, mimeType: record.mimeType, name: record.name, size: record.size };
+      }
+    } catch (err) {
+      console.warn('IndexedDB fallback to session memory:', err);
+    }
+
+    memoryMediaFallback.set(mediaId, record);
+    return { mediaId, mimeType: record.mimeType, name: record.name, size: record.size };
+  }
+
+  async function loadMediaBlobUrl(mediaId) {
+    if (!mediaId) return null;
+    if (memoryMediaFallback.has(mediaId)) {
+      return URL.createObjectURL(memoryMediaFallback.get(mediaId).blob);
+    }
+    try {
+      const db = await openMediaVaultDb();
+      if (!db) return null;
+      const rec = await new Promise((resolve, reject) => {
+        const tx = db.transaction(MEDIA_STORE_NAME, 'readonly');
+        const r = tx.objectStore(MEDIA_STORE_NAME).get(mediaId);
+        r.onsuccess = () => resolve(r.result || null);
+        r.onerror = () => reject(r.error);
+      });
+      db.close();
+      if (rec && rec.blob) {
+        return URL.createObjectURL(rec.blob);
+      }
+    } catch (err) {
+      console.warn('Could not load media from IndexedDB:', err);
+    }
+    return null;
+  }
+
+  async function deleteMediaBlob(mediaId) {
+    if (!mediaId) return;
+    memoryMediaFallback.delete(mediaId);
+    try {
+      const db = await openMediaVaultDb();
+      if (!db) return;
+      await new Promise((resolve) => {
+        const tx = db.transaction(MEDIA_STORE_NAME, 'readwrite');
+        tx.objectStore(MEDIA_STORE_NAME).delete(mediaId);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      });
+      db.close();
+    } catch {
+      // Ignore delete error
+    }
+  }
+
+  function createStudentFeedback(authenticatedStudentId, payload) {
+    if (!authenticatedStudentId) {
+      throw new Error('You must be logged in to submit feedback.');
+    }
+    const store = readStore();
+    const account = store.accounts.find((a) => a.studentId === authenticatedStudentId);
+    if (!account) {
+      throw new Error('Authenticated account could not be verified.');
+    }
+
+    const writtenText = String(payload.writtenText || '').trim();
+    const imageMedia = payload.imageMedia || null;
+    const videoMedia = payload.videoMedia || null;
+    const achievementTitle = String(payload.achievementTitle || '').trim();
+
+    if (!writtenText && !imageMedia && !videoMedia) {
+      throw new Error('Please share written feedback, an image, or a video (any one or combination).');
+    }
+
+    const nowIso = new Date().toISOString();
+    const entry = {
+      feedbackId: `fb_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+      studentId: account.studentId,
+      username: account.username,
+      cardCode: account.cardCode,
+      fullName: account.fullName,
+      classNum: account.classNum,
+      avatarId: account.avatarId,
+      profilePhotoMediaId: account.profilePhotoMediaId || '',
+      writtenText,
+      achievementTitle,
+      imageMedia,
+      videoMedia,
+      approvedForPublic: Boolean(payload.approvedForPublic),
+      createdAt: nowIso,
+      updatedAt: nowIso
+    };
+
+    store.feedbackPosts = [entry, ...(store.feedbackPosts || [])];
+    writeStore(store);
+    return entry;
+  }
+
+  function updateStudentFeedback(authenticatedStudentId, feedbackId, updates) {
+    if (!authenticatedStudentId) throw new Error('Authentication required.');
+    const store = readStore();
+    const list = Array.isArray(store.feedbackPosts) ? store.feedbackPosts : [];
+    const idx = list.findIndex((f) => f.feedbackId === feedbackId);
+    if (idx === -1) throw new Error('Feedback entry not found.');
+    if (list[idx].studentId !== authenticatedStudentId) {
+      throw new Error('Unauthorized: You can only edit your own feedback.');
+    }
+
+    const current = list[idx];
+    const nextText = updates.writtenText !== undefined ? String(updates.writtenText).trim() : current.writtenText;
+    const nextImage = updates.imageMedia !== undefined ? updates.imageMedia : current.imageMedia;
+    const nextVideo = updates.videoMedia !== undefined ? updates.videoMedia : current.videoMedia;
+
+    if (!nextText && !nextImage && !nextVideo) {
+      throw new Error('Feedback must keep at least text, an image, or a video.');
+    }
+
+    list[idx] = {
+      ...current,
+      writtenText: nextText,
+      achievementTitle: updates.achievementTitle !== undefined ? String(updates.achievementTitle).trim() : current.achievementTitle,
+      imageMedia: nextImage,
+      videoMedia: nextVideo,
+      approvedForPublic: updates.approvedForPublic !== undefined ? Boolean(updates.approvedForPublic) : current.approvedForPublic,
+      updatedAt: new Date().toISOString()
+    };
+
+    store.feedbackPosts = list;
+    writeStore(store);
+    return list[idx];
+  }
+
+  async function deleteStudentFeedback(authenticatedStudentId, feedbackId) {
+    if (!authenticatedStudentId) throw new Error('Authentication required.');
+    const store = readStore();
+    const list = Array.isArray(store.feedbackPosts) ? store.feedbackPosts : [];
+    const target = list.find((f) => f.feedbackId === feedbackId);
+    if (!target) throw new Error('Feedback entry not found.');
+    if (target.studentId !== authenticatedStudentId) {
+      throw new Error('Unauthorized: You can only delete your own feedback.');
+    }
+
+    if (target.imageMedia?.mediaId) await deleteMediaBlob(target.imageMedia.mediaId);
+    if (target.videoMedia?.mediaId) await deleteMediaBlob(target.videoMedia.mediaId);
+
+    store.feedbackPosts = list.filter((f) => f.feedbackId !== feedbackId);
+    writeStore(store);
+    return true;
+  }
+
+  function getStudentFeedback(studentId) {
+    if (!studentId) return [];
+    return (readStore().feedbackPosts || []).filter((f) => f.studentId === studentId);
+  }
+
+  function getVisibleFeedbackFeed(authenticatedStudentId) {
+    const all = readStore().feedbackPosts || [];
+    // Show user's own feedback PLUS feedback explicitly approved for public display by its author
+    return all.filter((f) => f.studentId === authenticatedStudentId || f.approvedForPublic === true);
+  }
+
+  function createContactQuery(authenticatedStudentId, payload) {
+    if (!authenticatedStudentId) {
+      throw new Error('Please log in to submit a tracked query or suggestion under your scholar ID.');
+    }
+    const store = readStore();
+    const account = store.accounts.find((a) => a.studentId === authenticatedStudentId);
+    if (!account) {
+      throw new Error('Authenticated account could not be verified.');
+    }
+
+    const problemDescription = String(payload.problemDescription || '').trim();
+    const desiredChanges = String(payload.desiredChanges || '').trim();
+    const category = String(payload.category || 'general').trim();
+
+    if (problemDescription.length < 5 && desiredChanges.length < 5) {
+      throw new Error('Please describe your problem or suggest your desired changes (at least 5 characters).');
+    }
+
+    const record = {
+      queryId: `qry_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+      studentId: account.studentId,
+      username: account.username,
+      cardCode: account.cardCode,
+      fullName: account.fullName,
+      classNum: account.classNum,
+      category,
+      problemDescription,
+      desiredChanges,
+      status: 'Received',
+      submittedAt: new Date().toISOString()
+    };
+
+    store.contactQueries = [record, ...(store.contactQueries || [])];
+    writeStore(store);
+    return record;
+  }
+
+  function getStudentContactQueries(authenticatedStudentId) {
+    if (!authenticatedStudentId) return [];
+    // Strictly isolate private queries to the logged-in user only
+    return (readStore().contactQueries || []).filter((q) => q.studentId === authenticatedStudentId);
+  }
+
   Object.assign(Lumina, {
+    normalizeDifficultyValue,
     readStore,
     writeStore,
     formatLocalDateKey,
@@ -833,6 +1141,16 @@
     getScholarRank,
     calculateStudentProgress,
     resetStudentProgress,
-    exportStudentData
+    exportStudentData,
+    saveMediaBlob,
+    loadMediaBlobUrl,
+    deleteMediaBlob,
+    createStudentFeedback,
+    updateStudentFeedback,
+    deleteStudentFeedback,
+    getStudentFeedback,
+    getVisibleFeedbackFeed,
+    createContactQuery,
+    getStudentContactQueries
   });
 })((window.Lumina = window.Lumina || {}));

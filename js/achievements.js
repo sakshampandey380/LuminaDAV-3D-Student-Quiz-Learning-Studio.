@@ -440,7 +440,12 @@
               </div>
             </div>
 
-            <button type="submit" class="btn-3d btn-3d--mint">Save Profile & Refresh 3D ID Card</button>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" for="pr-photo-upload">Optional Custom Profile Picture (Used on Feedback Cards)</label>
+              <input class="input-3d" id="pr-photo-upload" type="file" accept="image/png,image/jpeg,image/webp" style="padding:0.45rem;" />
+            </div>
+
+            <button type="submit" class="btn-3d btn-3d--mint" style="margin-top:var(--space-4);">Save Profile & Refresh 3D ID Card</button>
           </form>
 
           <div class="glass-card id-stage-card">
@@ -470,14 +475,21 @@
       });
     });
 
-    container.querySelector('#profile-edit-form').addEventListener('submit', (e) => {
+    container.querySelector('#profile-edit-form').addEventListener('submit', async (e) => {
       e.preventDefault();
+      let profilePhotoMediaId = acc.profilePhotoMediaId || '';
+      const photoFile = container.querySelector('#pr-photo-upload')?.files?.[0];
+      if (photoFile && Lumina.saveMediaBlob) {
+        const savedMedia = await Lumina.saveMediaBlob(acc.studentId, photoFile, 'avatar');
+        if (savedMedia?.mediaId) profilePhotoMediaId = savedMedia.mediaId;
+      }
       const updated = Lumina.updateStudentProfile(acc.studentId, {
         fullName: container.querySelector('#pr-name').value,
         classNum: Number(container.querySelector('#pr-class').value),
         section: container.querySelector('#pr-sec').value,
         schoolName: container.querySelector('#pr-school').value,
         avatarId: chosenAvatar,
+        profilePhotoMediaId,
         strapColor: chosenStrap
       });
       ctx.refreshAccount(updated);
@@ -505,6 +517,14 @@
             <h1 class="section-title">Application Settings & 3D Worlds</h1>
             <p class="section-subtitle">Personalize themes, accessibility motion, quiz defaults, and accounts</p>
           </div>
+        </div>
+
+        <div class="glass-card section-block" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--space-4);">
+          <div>
+            <h2 style="font-family:var(--font-display); font-size:1.2rem; margin-bottom:4px;" data-no-translate="true">🌐 Language / भाषा (23 Indian Languages)</h2>
+            <p style="font-size:0.86rem; color:var(--text-muted);">Translates all application screens, navigation, quiz questions, and answers immediately</p>
+          </div>
+          ${Lumina.buildLanguageDropdownMarkup ? Lumina.buildLanguageDropdownMarkup('settings') : ''}
         </div>
 
         <div class="glass-card section-block">
@@ -583,6 +603,8 @@
         </div>
       </section>
     `;
+
+    Lumina.attachLanguageDropdownHandlers?.(container, ctx.currentAccount.studentId);
 
     container.querySelectorAll('.theme-pick-card').forEach((card) => {
       card.addEventListener('click', () => {

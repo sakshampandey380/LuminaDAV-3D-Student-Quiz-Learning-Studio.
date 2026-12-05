@@ -246,10 +246,11 @@
     const chapterMap = new Map();
     for (const q of matchingQuestions) {
       if (!chapterMap.has(q.chapter)) {
-        chapterMap.set(q.chapter, { easy: 0, difficult: 0, hard: 0, total: 0 });
+        chapterMap.set(q.chapter, { easy: 0, medium: 0, hard: 0, total: 0 });
       }
       const stat = chapterMap.get(q.chapter);
-      stat[q.difficulty] = (stat[q.difficulty] || 0) + 1;
+      const dKey = q.difficulty === 'difficult' ? 'medium' : q.difficulty;
+      stat[dKey] = (stat[dKey] || 0) + 1;
       stat.total++;
     }
 
@@ -265,8 +266,8 @@
       subjectName: meta.name,
       title: `Complete ${meta.name} Challenge`,
       subtitle: `Class ${n} • Full Subject Pool`,
-      topics: [`${matchingQuestions.length} Questions`, 'Easy • Difficult • Hard', 'Supports 5, 6, 10 & 15 Qs'],
-      difficulties: ['easy', 'difficult', 'hard'],
+      topics: [`${matchingQuestions.length} Questions`, 'Easy • Medium • Hard', 'Supports 5, 6, 10 & 15 Qs'],
+      difficulties: ['easy', 'medium', 'hard'],
       questionCount: matchingQuestions.length,
       estimatedMinutes: 8
     });
@@ -284,8 +285,8 @@
         subjectName: meta.name,
         title: chapterName,
         subtitle: `Class ${n} • Topic Unit`,
-        topics: [`${stat.total} Questions`, `Easy: ${stat.easy}`, `Difficult: ${stat.difficult}`, `Hard: ${stat.hard}`],
-        difficulties: ['easy', 'difficult', 'hard'],
+        topics: [`${stat.total} Questions`, `Easy: ${stat.easy}`, `Medium: ${stat.medium}`, `Hard: ${stat.hard}`],
+        difficulties: ['easy', 'medium', 'hard'],
         questionCount: stat.total,
         estimatedMinutes: 6
       });

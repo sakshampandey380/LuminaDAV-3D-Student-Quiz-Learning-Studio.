@@ -158,7 +158,10 @@
                 <span>Student Login</span>
               </button>
               <button type="button" class="btn-glass btn-lg" id="btn-quick-demo">
-                <span>⚡ Instant Demo Tour</span>
+                <span>⚡ Instant Demo</span>
+              </button>
+              <button type="button" class="btn-glass btn-lg" data-nav="contact">
+                <span>📞 Contact Us</span>
               </button>
             </div>
 
@@ -233,9 +236,8 @@
       </section>
     `;
 
-    container.querySelector('#btn-quick-demo')?.addEventListener('click', async () => {
-      const demo = await ensureDemoScholarAccount();
-      ctx.onAuthenticated(demo, `Welcome to the Demo Tour, ${demo.fullName}! (PIN: 1234)`);
+    container.querySelector('#btn-quick-demo')?.addEventListener('click', () => {
+      ctx.navigate('demo');
     });
 
     container.querySelectorAll('.quick-account-pick').forEach((btn) => {
@@ -616,9 +618,8 @@
       });
     });
 
-    container.querySelector('#li-demo-btn')?.addEventListener('click', async () => {
-      const demo = await ensureDemoScholarAccount();
-      ctx.onAuthenticated(demo, `Logged into Demo Scholar (${demo.fullName})!`);
+    container.querySelector('#li-demo-btn')?.addEventListener('click', () => {
+      ctx.navigate('demo');
     });
 
     container.querySelector('#login-form').addEventListener('submit', async (e) => {

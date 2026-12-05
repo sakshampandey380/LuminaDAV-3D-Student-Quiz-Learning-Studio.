@@ -55,10 +55,11 @@
   }
 
   function buildThinkingAndProgressPanel(attempt) {
-    const tiers = attempt.thinkingTiers || {
-      easy: { correct: 0, total: 0, pct: 0 },
-      difficult: { correct: 0, total: 0, pct: 0 },
-      hard: { correct: 0, total: 0, pct: 0 }
+    const rawTiers = attempt.thinkingTiers || {};
+    const tiers = {
+      easy: rawTiers.easy || { correct: 0, total: 0, pct: 0 },
+      medium: rawTiers.medium || rawTiers.difficult || { correct: 0, total: 0, pct: 0 },
+      hard: rawTiers.hard || { correct: 0, total: 0, pct: 0 }
     };
     const breakdown = Array.isArray(attempt.subjectBreakdown) ? attempt.subjectBreakdown : [];
     const thinkingScore = attempt.thinkingScorePct ?? attempt.percentage;
@@ -100,7 +101,7 @@
               ${thinkingScore}% • ${escapeHtml(attempt.thinkingShortLabel || 'Logical Thinker')}
             </strong>
             <small style="color:var(--text-secondary); font-size:0.78rem;">
-              Easy ${tiers.easy.correct}/${tiers.easy.total} • Analytical ${tiers.difficult.correct}/${tiers.difficult.total} • Critical ${tiers.hard.correct}/${tiers.hard.total}
+              Easy ${tiers.easy.correct}/${tiers.easy.total} • Medium ${tiers.medium.correct}/${tiers.medium.total} • Hard ${tiers.hard.correct}/${tiers.hard.total}
             </small>
           </div>
 
@@ -309,11 +310,30 @@
     });
   }
 
-  function renderAnswerReviewView(container, ctx, params = {}) {
+  async function renderAnswerReviewView(container, ctx, params = {}) {
     const attempt = Lumina.getAttemptById(ctx.currentAccount.studentId, params.attempt);
     if (!attempt) {
       ctx.navigate('history');
       return;
+    }
+
+    let displayItems = attempt.items;
+    const activeLang = Lumina.getActiveLanguageCode ? Lumina.getActiveLanguageCode() : 'en';
+    if (activeLang !== 'en' && Lumina.translateQuizQuestionsBatch) {
+      const normalizedForTrans = attempt.items.map((it, i) => ({
+        id: it.id || `${attempt.attemptId}_${i}`,
+        question: it.originalQuestion || it.question,
+        options: it.originalOptions || it.options,
+        chapter: it.originalChapter || it.chapter || ''
+      }));
+      const trRes = await Lumina.translateQuizQuestionsBatch(normalizedForTrans, activeLang, true);
+      if (trRes.ok) {
+        displayItems = attempt.items.map((it, i) => ({
+          ...it,
+          question: trRes.questions[i]?.question || it.question,
+          options: trRes.questions[i]?.options || it.options
+        }));
+      }
     }
 
     const letters = ['A', 'B', 'C', 'D'];
@@ -333,7 +353,7 @@
         </div>
 
         <div style="display:grid; gap:var(--space-4);">
-          ${attempt.items.map((item, idx) => {
+          ${displayItems.map((item, idx) => {
             const isSkipped = item.selectedIndex === null || item.selectedIndex === undefined;
             const isRight = item.selectedIndex === item.correctIndex;
             const badgeLabel = isSkipped ? 'Skipped (0 pt)' : isRight ? '✓ Correct (+1 pt)' : 'Incorrect (0 pt)';

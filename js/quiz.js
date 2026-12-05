@@ -1,13 +1,15 @@
 /**
- * Qwise Class Selection, Subject Hub, Chapter Orbit, 15-Q Multi-Subject Question Challenge,
- * Quiz Setup (5/6/10/15 Qs & easy/difficult/hard) & Live 3D Quiz Engine.
+ * Qwise Class Selection, Clean Instant Demo, Subject Hub, Chapter Orbit, 15-Q Multi-Subject Question Challenge,
+ * Quiz Setup (Easy / Medium / Hard ONLY) & Live 3D Quiz Engine.
  */
 (function (Lumina) {
   'use strict';
 
   const ALLOWED_QUIZ_LENGTHS = [5, 6, 10, 15];
+  const STRICT_DIFFICULTIES = ['easy', 'medium', 'hard'];
   let activeQuizTimerId = null;
   let activeQuizKeyboardHandler = null;
+  let activeQuizLanguageReloader = null;
 
   function cleanupActiveQuizSession() {
     if (activeQuizTimerId) {
@@ -18,17 +20,125 @@
       window.removeEventListener('keydown', activeQuizKeyboardHandler);
       activeQuizKeyboardHandler = null;
     }
+    activeQuizLanguageReloader = null;
+  }
+
+  function normalizeStrictDiff(diff) {
+    const raw = String(diff || 'easy').trim().toLowerCase();
+    if (raw === 'medium' || raw === 'difficult' || raw === 'intermediate') return 'medium';
+    if (raw === 'hard') return 'hard';
+    return 'easy';
   }
 
   function formatDiffLabel(diff) {
-    if (!diff || diff === 'all') return 'All Levels (Easy • Difficult • Hard)';
-    if (diff.includes(',')) {
-      return diff
-        .split(',')
-        .map((d) => d.trim().charAt(0).toUpperCase() + d.trim().slice(1))
-        .join(' + ');
+    if (!diff) return Lumina.translateDifficulty ? Lumina.translateDifficulty('easy') : 'Easy';
+    if (String(diff).toLowerCase() === 'mixed' || String(diff).includes('•')) {
+      return 'Easy • Medium • Hard';
     }
-    return diff.charAt(0).toUpperCase() + diff.slice(1);
+    const clean = normalizeStrictDiff(diff);
+    if (Lumina.translateDifficulty) return Lumina.translateDifficulty(clean);
+    return clean.charAt(0).toUpperCase() + clean.slice(1);
+  }
+
+  /* ========================================================================
+     Clean, Minimal Instant Demo View (#demo)
+     Displays ONLY Subject Names & the 3 Difficulty Levels (Easy, Medium, Hard)
+     ======================================================================== */
+  function renderInstantDemoView(container, ctx, params = {}) {
+    const fallbackClass = ctx.currentAccount
+      ? (Lumina.getStudentState(ctx.currentAccount.studentId)?.selectedClass || ctx.currentAccount.classNum)
+      : 8;
+    let selectedClass = params.class ? Math.min(12, Math.max(2, Number(params.class))) : fallbackClass;
+    let selectedDifficulty = STRICT_DIFFICULTIES.includes(String(params.difficulty || '').toLowerCase())
+      ? String(params.difficulty).toLowerCase()
+      : 'easy';
+
+    function render() {
+      const subjects = Lumina.getSubjectsForClass(selectedClass);
+      const t = Lumina.t ? Lumina.t : (_, fb) => fb;
+
+      container.innerHTML = `
+        <section class="stage-view stage-enter-3d">
+          <div class="glass-card instant-demo-shell" style="max-width:980px; margin:0 auto; padding:var(--space-6);">
+            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--space-3); margin-bottom:var(--space-5);">
+              <h1 style="font-family:var(--font-display); font-size:clamp(1.5rem, 2.8vw, 2rem); font-weight:800;">
+                ${escapeHtml(t('instantDemo', 'Instant Demo'))}
+              </h1>
+
+              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+                <select id="demo-class-select" class="select-3d" aria-label="Select Class" style="width:auto; min-height:42px; padding:0.4rem 0.9rem;">
+                  ${Lumina.CLASS_LIST.map((c) => `<option value="${c}" ${c === selectedClass ? 'selected' : ''}>${escapeHtml(t('classLabel', 'Class'))} ${c}</option>`).join('')}
+                </select>
+
+                <div class="segmented-tabs" role="radiogroup" aria-label="Difficulty" style="width:auto;">
+                  ${STRICT_DIFFICULTIES.map((d) => `
+                    <button type="button" class="segmented-tab ${d === selectedDifficulty ? 'is-active' : ''}" data-demo-diff="${d}">
+                      ${escapeHtml(formatDiffLabel(d))}
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+
+            <div class="instant-demo-grid" id="instant-demo-subjects-grid">
+              ${subjects.map((s) => `
+                <button
+                  type="button"
+                  class="glass-card tilt-3d glass-card--interactive instant-demo-subject-btn"
+                  data-demo-subject="${escapeAttr(s.id)}"
+                  style="--card-accent:${s.color};"
+                >
+                  <span class="instant-demo-subject-icon" style="background:${s.gradient}; box-shadow:0 8px 18px ${s.glow};">
+                    ${s.icon}
+                  </span>
+                  <strong class="instant-demo-subject-name">
+                    ${escapeHtml(Lumina.translateSubject ? Lumina.translateSubject(s.name) : s.name)}
+                  </strong>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </section>
+      `;
+
+      container.querySelector('#demo-class-select')?.addEventListener('change', (e) => {
+        selectedClass = Number(e.target.value);
+        if (ctx.currentAccount) {
+          Lumina.setSelectedClass(ctx.currentAccount.studentId, selectedClass);
+          ctx.refreshTopbar();
+        }
+        render();
+      });
+
+      container.querySelectorAll('[data-demo-diff]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectedDifficulty = btn.dataset.demoDiff;
+          render();
+        });
+      });
+
+      container.querySelectorAll('[data-demo-subject]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const subjectId = btn.dataset.demoSubject;
+          if (!ctx.currentAccount) {
+            const demoAcc = await Lumina.ensureDemoScholarAccount();
+            Lumina.setSelectedClass(demoAcc.studentId, selectedClass);
+            ctx.onAuthenticated(demoAcc, '', true);
+          }
+          const chaps = Lumina.getChaptersForClassSubject(selectedClass, subjectId);
+          ctx.navigate('quiz', {
+            class: selectedClass,
+            subject: subjectId,
+            chapter: chaps[0]?.id || `c${selectedClass}-${subjectId}-all`,
+            difficulty: selectedDifficulty,
+            count: 5,
+            timed: '1'
+          });
+        });
+      });
+    }
+
+    render();
   }
 
   /* ========================================================================
@@ -601,9 +711,7 @@
       selectedChapterIds.add(topicChapters[0].id);
     }
 
-    const VALID_DIFF_MODES = ['easy', 'difficult', 'hard', 'easy,difficult', 'difficult,hard', 'all'];
-    const rawDiffParam = String(params.difficulty || 'easy').toLowerCase();
-    let chosenDifficulty = VALID_DIFF_MODES.includes(rawDiffParam) ? rawDiffParam : 'easy';
+    let chosenDifficulty = normalizeStrictDiff(params.difficulty || 'easy');
 
     const savedDefaultCount = Number(state.settings.defaultQuestionCount) || 5;
     const parsedParamCount = Number(params.count);
@@ -693,7 +801,7 @@
                   <button type="button" class="chapter-select-chip ${active ? 'is-active' : ''}" data-chip-chap="${escapeAttr(ch.id)}" aria-pressed="${active ? 'true' : 'false'}">
                     <div>
                       <strong style="display:block; font-size:0.86rem; color:var(--text-primary);">${escapeHtml(ch.title)}</strong>
-                      <small style="font-size:0.72rem; color:var(--text-muted);">${ch.questionCount} Qs • Easy / Difficult / Hard</small>
+                      <small style="font-size:0.72rem; color:var(--text-muted);">${ch.questionCount} Qs • Easy / Medium / Hard</small>
                     </div>
                     <span class="chapter-chip-check" aria-hidden="true">${active ? '✓' : ''}</span>
                   </button>
@@ -702,20 +810,17 @@
             </div>
           </div>
 
-          <!-- Difficulty Level Selection -->
+          <!-- Difficulty Level Selection (Strictly Easy, Medium, Hard) -->
           <div class="form-group" style="margin-bottom:var(--space-5);">
             <span class="form-label">Select Difficulty Level</span>
             <div class="segmented-tabs" role="radiogroup" aria-label="Select difficulty level">
               ${[
-                { id: 'easy', label: 'Easy' },
-                { id: 'difficult', label: 'Difficult' },
-                { id: 'hard', label: 'Hard' },
-                { id: 'easy,difficult', label: 'Easy + Difficult' },
-                { id: 'difficult,hard', label: 'Difficult + Hard' },
-                { id: 'all', label: 'All Levels' }
+                { id: 'easy', label: formatDiffLabel('easy') },
+                { id: 'medium', label: formatDiffLabel('medium') },
+                { id: 'hard', label: formatDiffLabel('hard') }
               ].map((d) => `
                 <button type="button" class="segmented-tab ${d.id === chosenDifficulty ? 'is-active' : ''}" data-diff="${d.id}">
-                  ${d.label}
+                  ${escapeHtml(d.label)}
                 </button>
               `).join('')}
             </div>
@@ -1006,9 +1111,7 @@
         ? selectedTopicChapters.map((c) => c.chapterFilter)
         : chapter.chapterFilter;
 
-      const rawDiff = String(params.difficulty || 'easy').toLowerCase();
-      const validDiffs = ['easy', 'difficult', 'hard', 'easy,difficult', 'difficult,hard', 'all'];
-      difficulty = validDiffs.includes(rawDiff) ? rawDiff : 'easy';
+      difficulty = normalizeStrictDiff(params.difficulty || 'easy');
 
       const rawCount = parseInt(params.count, 10);
       const requestedCount = Number.isInteger(rawCount) && rawCount >= 1
@@ -1045,7 +1148,13 @@
       return;
     }
 
-    const questions = selectionResult.questions;
+    const baseQuestions = selectionResult.questions.map((q) => ({
+      ...q,
+      originalQuestion: q.question,
+      originalOptions: [...q.options],
+      originalChapter: q.chapter
+    }));
+    let questions = baseQuestions.map((q) => ({ ...q, options: [...q.options] }));
     const totalQuestions = questions.length;
     const answers = new Array(totalQuestions).fill(null);
     const markedForReview = new Array(totalQuestions).fill(false);
@@ -1053,6 +1162,7 @@
     let currentIndex = 0;
     let isTransitioning = false;
     let isSubmitted = false;
+    let useBridgeFallback = false;
     const startedAtMs = Date.now();
     let remainingSeconds = totalQuestions * 45;
 
@@ -1097,6 +1207,8 @@
             <div class="progress-fill" id="quiz-progress-bar" style="width:${Math.round((1 / totalQuestions) * 100)}%;"></div>
           </div>
         </div>
+
+        <div id="quiz-translation-banner" style="margin-bottom:var(--space-3);" hidden></div>
 
         <div class="quiz-3d-viewport" id="quiz-3d-viewport"></div>
 
@@ -1183,19 +1295,22 @@
       const isAnswered = chosen !== null;
       const letters = ['A', 'B', 'C', 'D'];
       const qSubjMeta = Lumina.getSubjectMeta(Lumina.subjectNameToId(q.subject));
+      const subjDisplay = Lumina.translateSubject ? Lumina.translateSubject(q.subject) : q.subject;
+      const clsWord = Lumina.t ? Lumina.t('classLabel', 'Class') : 'Class';
+      const qWord = Lumina.t ? Lumina.t('questionsLabel', 'Question') : 'Question';
 
       const card = document.createElement('article');
       card.className = `quiz-question-card ${animClass}`.trim();
       card.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
           <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
-            <span class="pill-badge">Question ${idx + 1} of ${totalQuestions} • ${formatDiffLabel(q.difficulty)}</span>
-            <span class="pill-badge" style="border-color:${qSubjMeta.color}; color:${qSubjMeta.color};">Class ${q.class} • ${escapeHtml(q.subject)}</span>
+            <span class="pill-badge">${escapeHtml(qWord)} ${idx + 1} / ${totalQuestions} • ${escapeHtml(formatDiffLabel(q.difficulty))}</span>
+            <span class="pill-badge" style="border-color:${qSubjMeta.color}; color:${qSubjMeta.color};">${escapeHtml(clsWord)} ${q.class} • ${escapeHtml(subjDisplay)}</span>
             ${q.chapter ? `<span class="pill-badge pill-badge--glow">${escapeHtml(q.chapter)}</span>` : ''}
           </div>
           <div style="display:flex; gap:6px; align-items:center;">
-            <span style="font-family:var(--font-mono); font-size:0.72rem; color:var(--text-muted);">${escapeHtml(q.id)}</span>
-            ${markedForReview[idx] ? '<span class="pill-badge pill-badge--streak">⚑ Marked for Review</span>' : ''}
+            <span style="font-family:var(--font-mono); font-size:0.72rem; color:var(--text-muted);" data-no-translate="true">${escapeHtml(q.id)}</span>
+            ${markedForReview[idx] ? `<span class="pill-badge pill-badge--streak">${escapeHtml(Lumina.t ? Lumina.t('markReview', '⚑ Marked') : '⚑ Marked')}</span>` : ''}
           </div>
         </div>
 
@@ -1320,6 +1435,9 @@
           subject: q.subject,
           question: q.question,
           options: q.options,
+          originalQuestion: q.originalQuestion || q.question,
+          originalOptions: q.originalOptions || q.options,
+          originalChapter: q.originalChapter || q.chapter,
           correctIndex: q.answer,
           selectedIndex,
           markedReview: markedForReview[idx],
@@ -1340,7 +1458,7 @@
           subjectName: subjNames.join(', '),
           chapterId: `c${classNum}-mixed-challenge-${chosenSubjectMetas.map((s) => s.id).join('-')}`,
           chapterTitle: `15-Q Mixed Challenge (${subjNames.join(' • ')})`,
-          difficulty: 'Mixed (Easy • Difficult • Hard)',
+          difficulty: 'Easy • Medium • Hard',
           totalQuestions,
           correctCount,
           wrongCount,
@@ -1393,8 +1511,98 @@
       ctx.navigate('results', { attempt: savedAttempt.attemptId }, true);
     }
 
+    const transBannerEl = container.querySelector('#quiz-translation-banner');
+
+    async function applyActiveQuizLanguage() {
+      const langCode = Lumina.getActiveLanguageCode ? Lumina.getActiveLanguageCode() : 'en';
+      if (!Lumina.translateQuizQuestionsBatch || langCode === 'en') {
+        questions = baseQuestions.map((q) => ({
+          ...q,
+          question: q.originalQuestion,
+          options: [...q.originalOptions],
+          chapter: q.originalChapter
+        }));
+        if (transBannerEl) {
+          transBannerEl.hidden = true;
+          transBannerEl.innerHTML = '';
+        }
+        viewport.innerHTML = '';
+        viewport.appendChild(buildQuestionCardElement(currentIndex));
+        updateHudAndPalette();
+        return;
+      }
+
+      if (transBannerEl) {
+        const meta = Lumina.getActiveLanguageMeta();
+        transBannerEl.hidden = false;
+        transBannerEl.innerHTML = `
+          <div class="glass-card" style="padding:10px 14px; border-color:rgba(56,189,248,0.45); font-size:0.84rem; color:var(--color-cyan);" data-no-translate="true">
+            🌐 Translating quiz questions &amp; options into <strong>${escapeHtml(meta.native)} (${escapeHtml(meta.name)})</strong>...
+          </div>
+        `;
+      }
+
+      const res = await Lumina.translateQuizQuestionsBatch(baseQuestions, langCode, useBridgeFallback);
+      if (isSubmitted) return;
+
+      if (res.ok) {
+        questions = res.questions;
+        if (transBannerEl) {
+          if (res.status === 'bridge-translated') {
+            transBannerEl.hidden = false;
+            transBannerEl.innerHTML = `
+              <div class="glass-card" style="padding:10px 14px; border-color:rgba(52,211,153,0.45); font-size:0.82rem; color:var(--color-mint);" data-no-translate="true">
+                ✓ Showing verified Devanagari companion translation for <strong>${escapeHtml(Lumina.getActiveLanguageMeta().native)}</strong>.
+              </div>
+            `;
+          } else {
+            transBannerEl.hidden = true;
+            transBannerEl.innerHTML = '';
+          }
+        }
+      } else {
+        // Honest explicit translation-unavailable notice (never pretend untranslated questions are translated!)
+        questions = baseQuestions.map((q) => ({ ...q, options: [...q.options] }));
+        if (transBannerEl) {
+          transBannerEl.hidden = false;
+          transBannerEl.innerHTML = `
+            <div class="glass-card" style="padding:12px 16px; border-color:rgba(251,191,36,0.65); background:rgba(251,191,36,0.12); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;" role="alert" data-no-translate="true">
+              <span style="font-size:0.84rem; color:var(--color-yellow-bright);">
+                ⚠️ Direct question translation for <strong>${escapeHtml(res.langName || langCode)}</strong> is currently unavailable${res.status === 'network-unavailable' ? ' while offline' : ''}. Questions are shown in reference form rather than unverified translation.
+              </span>
+              <div style="display:flex; gap:8px;">
+                ${res.status === 'direct-endpoint-unavailable' ? `<button type="button" class="btn-3d btn-sm" id="btn-use-bridge-trans">Use Verified Devanagari Script</button>` : `<button type="button" class="btn-3d btn-sm" id="btn-retry-q-trans">Retry Translation</button>`}
+                <button type="button" class="btn-glass btn-sm" id="btn-switch-en-trans">Switch to English</button>
+              </div>
+            </div>
+          `;
+          transBannerEl.querySelector('#btn-use-bridge-trans')?.addEventListener('click', () => {
+            useBridgeFallback = true;
+            applyActiveQuizLanguage();
+          });
+          transBannerEl.querySelector('#btn-retry-q-trans')?.addEventListener('click', () => {
+            applyActiveQuizLanguage();
+          });
+          transBannerEl.querySelector('#btn-switch-en-trans')?.addEventListener('click', () => {
+            Lumina.setAppLanguage('en', studentId);
+          });
+        }
+      }
+
+      viewport.innerHTML = '';
+      viewport.appendChild(buildQuestionCardElement(currentIndex));
+      updateHudAndPalette();
+      Lumina.syncShellAndTranslateStage?.(container);
+    }
+
+    activeQuizLanguageReloader = () => {
+      useBridgeFallback = false;
+      applyActiveQuizLanguage();
+    };
+
     viewport.appendChild(buildQuestionCardElement(0, 'anim-clap-in-next'));
     updateHudAndPalette();
+    applyActiveQuizLanguage();
 
     if (isTimed) {
       activeQuizTimerId = setInterval(() => {
@@ -1473,7 +1681,12 @@
 
   Object.assign(Lumina, {
     ALLOWED_QUIZ_LENGTHS,
+    STRICT_DIFFICULTIES,
+    normalizeStrictDiff,
+    formatDiffLabel,
     cleanupActiveQuizSession,
+    getActiveQuizLanguageReloader: () => activeQuizLanguageReloader,
+    renderInstantDemoView,
     renderClassSelectionView,
     renderSubjectSelectionView,
     renderQuestionChallengeSetupView,

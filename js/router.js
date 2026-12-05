@@ -5,12 +5,13 @@
 (function (Lumina) {
   'use strict';
 
-  const PUBLIC_ROUTES = new Set(['welcome', 'signup', 'login']);
+  const PUBLIC_ROUTES = new Set(['welcome', 'signup', 'login', 'demo', 'contact']);
 
   const ROUTE_TITLES = {
     welcome: 'Welcome • Qwise 3D Learning Studio',
     signup: 'Create Student ID • Qwise 3D',
     login: 'Student Login • Qwise 3D',
+    demo: 'Instant Demo • Qwise 3D',
     dashboard: 'Student Dashboard • Qwise 3D',
     classes: 'Select Class (2–12) • Qwise 3D',
     subjects: 'Select Subject • Qwise 3D',
@@ -23,7 +24,9 @@
     history: 'Quiz History & Progress • Qwise 3D',
     certificates: 'My Certificates • Qwise 3D',
     achievements: 'Achievements & XP • Qwise 3D',
+    feedback: 'Feedback & Achievements • Qwise 3D',
     profile: '3D Student ID & Profile • Qwise 3D',
+    contact: 'Contact Us • Qwise 3D',
     settings: 'Settings & Visual Themes • Qwise 3D'
   };
 

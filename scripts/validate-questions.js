@@ -25,7 +25,7 @@ const VALID_SUBJECTS = new Set([
   'General Knowledge'
 ]);
 
-const VALID_DIFFICULTIES = new Set(['easy', 'difficult', 'hard']);
+const VALID_DIFFICULTIES = new Set(['easy', 'medium', 'hard']);
 
 function normalizeText(text) {
   return String(text || '')
@@ -70,7 +70,7 @@ const seenNormalizedQuestions = new Map();
 const classCounts = {};
 for (let c = 2; c <= 12; c++) classCounts[c] = 0;
 
-const difficultyCounts = { easy: 0, difficult: 0, hard: 0 };
+const difficultyCounts = { easy: 0, medium: 0, hard: 0 };
 const subjectCounts = {};
 const classSubjectChapterDiffCounts = {};
 const uniqueChapters = new Set();
@@ -114,7 +114,7 @@ questionBank.forEach((q, idx) => {
   }
 
   if (!VALID_DIFFICULTIES.has(q.difficulty)) {
-    errors.push(`${loc}: Invalid difficulty "${q.difficulty}" (expected easy, difficult, or hard).`);
+    errors.push(`${loc}: Invalid difficulty "${q.difficulty}" (expected easy, medium, or hard).`);
   } else {
     difficultyCounts[q.difficulty]++;
   }
@@ -181,7 +181,7 @@ questionBank.forEach((q, idx) => {
 
 // CRITICAL RULE: Every single (Class, Subject, Chapter, Difficulty) must have >= 15 unique questions!
 for (const chapKey of uniqueChapters) {
-  for (const diff of ['easy', 'difficult', 'hard']) {
+  for (const diff of ['easy', 'medium', 'hard']) {
     const cscdKey = `${chapKey} :: ${diff}`;
     const count = classSubjectChapterDiffCounts[cscdKey] || 0;
     if (count < 15) {
@@ -204,7 +204,7 @@ console.log('==========================================================');
 console.log('       QWISE FULL CHAPTER-LEVEL QUESTION BANK REPORT      ');
 console.log('==========================================================');
 console.log(`Total Questions : ${questionBank.length}`);
-console.log(`Total Chapters  : ${uniqueChapters.size} (All >= 15 Easy, >= 15 Difficult, >= 15 Hard)`);
+console.log(`Total Chapters  : ${uniqueChapters.size} (All >= 15 Easy, >= 15 Medium, >= 15 Hard)`);
 console.log(`Unique IDs      : ${seenIds.size}`);
 console.log(`Unique Texts    : ${seenNormalizedQuestions.size}`);
 console.log(`Mirror Parity   : 100% synced (js/data/questions.js == data/questions.js)`);
@@ -214,7 +214,7 @@ for (let c = 2; c <= 12; c++) {
 }
 console.log('\n--- Counts by Difficulty ---');
 console.log(`  easy      : ${difficultyCounts.easy}`);
-console.log(`  difficult : ${difficultyCounts.difficult}`);
+console.log(`  medium    : ${difficultyCounts.medium}`);
 console.log(`  hard      : ${difficultyCounts.hard}`);
 console.log('\n--- Counts by Subject ---');
 Object.entries(subjectCounts)
